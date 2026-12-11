@@ -23,6 +23,7 @@
     form: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
     down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
     folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>'
   };
 
@@ -215,7 +216,7 @@
       app.innerHTML = (DEMO ? demoBar() : '') +
         '<header class="ev-head"><div class="wrap"><div class="row">' +
           '<a class="icon-btn back" href="' + (isAlb ? '#/albums/' + encodeURIComponent(ev.set) : '#/events') + '" aria-label="ย้อนกลับ" style="margin-left:-10px">' + I.back + '</a>' +
-          '<button type="button" class="icon-btn" id="ev-share" aria-label="แชร์ลิงก์งานนี้">' + I.share + '</button></div>' +
+          '<span><button type="button" class="icon-btn" id="ev-qr" aria-label="แสดง QR ของงานนี้">' + I.qr + '</button><button type="button" class="icon-btn" id="ev-share" aria-label="แชร์ลิงก์งานนี้">' + I.share + '</button></span></div>' +
           '<div class="tags" style="margin:2px 0 4px">' + (isAlb ? '<span class="tag">' + esc(ALBUM_SETS[ev.set] || 'อัลบั้ม') + '</span>' : orgBadge(ev)) + '</div><h1>' + esc(ev.title) + '</h1><div class="meta">' + (ev.date ? '<span>' + esc(thaiDate(ev.date)) + '</span>' : '') + '<span>' + all.length + ' รูป</span>' +
           (cats.length > 1 ? '<span>' + cats.length + ' หมวด</span>' : '') + '</div>' +
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
@@ -246,6 +247,7 @@
         openViewer(shown.map(function (p) { return { id: p.id, caption: ev.title + (p.cat && cats.length > 1 ? ' · ' + p.cat : '') }; }), Number(b.getAttribute('data-i')));
       });
       document.getElementById('ev-share').addEventListener('click', function () { shareLink(ev.title); });
+      document.getElementById('ev-qr').addEventListener('click', function () { openQR(ev.title, ev.date ? thaiDate(ev.date) : ''); });
     }).catch(failed);
   }
 
@@ -367,6 +369,12 @@
           return '<button type="button" data-i="' + i + '" aria-label="ดูภาพที่ ' + (i + 1) + '"><img src="' + esc(thumb(p.id, 700)) + '" alt="" loading="lazy"></button>';
         }).join('') + '</div>' +
         '<div class="pk-cta"><b>สนใจให้ถ่ายภาพผลิตภัณฑ์ของคุณ?</b><span>ติดต่อคณะวิทยาการจัดการ มหาวิทยาลัยราชภัฏกาญจนบุรี</span></div></main>' + footer(true);
+      var hr = document.querySelector('.page-head .row');
+      if (hr) {
+        var qb = document.createElement('button'); qb.type = 'button'; qb.className = 'icon-btn light'; qb.style.marginLeft = 'auto';
+        qb.setAttribute('aria-label', 'แสดง QR ของผลิตภัณฑ์นี้'); qb.innerHTML = I.qr; hr.appendChild(qb);
+        qb.addEventListener('click', function () { openQR(x.title, x.owner || ''); });
+      }
       document.getElementById('pk-grid').addEventListener('click', function (e) {
         var b = e.target.closest('button[data-i]'); if (!b) return;
         openViewer(x.photos.map(function (p) { return { id: p.id, caption: x.title + (x.owner ? ' · ' + x.owner : '') }; }), Number(b.getAttribute('data-i')), { noDownload: true });
@@ -381,6 +389,37 @@
       (which === 'portraits' ? 'ทำเนียบภาพอาจารย์และบุคลากร และภาพส่วนตัวของนักศึกษา' : 'จองคิวถ่ายภาพ ขอทำแบนเนอร์ และติดตามสถานะคำขอ') +
       '</p><p><a class="btn primary" href="#/">กลับหน้าแรก</a></p></main>' + footer(true);
   }
+
+  // ---------- QR ของงาน ----------
+  var QB = document.getElementById('qrbox');
+  function openQR(title, sub) {
+    if (!window.QR) { toast('โหลดตัวสร้าง QR ไม่สำเร็จ'); return; }
+    var url = location.href;
+    document.getElementById('qr-title').textContent = title;
+    document.getElementById('qr-sub').textContent = sub || '';
+    document.getElementById('qr-img').innerHTML = window.QR.svg(url);
+    document.getElementById('qr-url').textContent = url.replace(/^https?:\/\//, '');
+    QB.hidden = false; document.body.style.overflow = 'hidden';
+    QB.querySelector('[data-q="close"]').focus();
+  }
+  function closeQR() { QB.hidden = true; document.body.style.overflow = ''; }
+  function saveQR() {
+    var svgEl = document.querySelector('#qr-img svg'); if (!svgEl) return;
+    var img = new Image(), blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml' }), u = URL.createObjectURL(blob);
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = c.height = 1200;
+      var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 1200, 1200); URL.revokeObjectURL(u);
+      var a = document.createElement('a'); a.download = 'QR-' + document.getElementById('qr-title').textContent.replace(/[\\/:*?"<>|]/g, '').slice(0, 60) + '.png';
+      a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+    };
+    img.src = u;
+  }
+  QB.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-q]'); if (!b) { if (e.target === QB) closeQR(); return; }
+    var q = b.getAttribute('data-q');
+    if (q === 'close') closeQR(); else if (q === 'print') window.print(); else if (q === 'save') saveQR();
+  });
+  QB.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeQR(); });
 
   // ---------- ดูรูปเต็ม ----------
   var V = { list: [], i: 0, el: document.getElementById('viewer'), img: document.getElementById('viewer-img') };
@@ -438,6 +477,7 @@
   // ---------- เส้นทาง ----------
   function route() {
     if (!V.el.hidden) closeViewer();
+    if (!QB.hidden) closeQR();
     var r = parseHash();
     var p = r.parts;
     window.scrollTo(0, 0);

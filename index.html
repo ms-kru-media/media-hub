@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=0.1.6">
+<link rel="stylesheet" href="style.css?v=0.1.10">
 </head>
 <body>
 <div id="app" aria-live="polite"></div>
@@ -43,9 +43,26 @@
   </div>
 </div>
 
+<div id="qrbox" class="qrbox" hidden role="dialog" aria-modal="true" aria-label="QR ของงาน">
+  <div class="qr-card">
+    <img class="qr-logo" src="assets/logo.png" alt="โลโก้คณะวิทยาการจัดการ">
+    <div class="qr-eyebrow">สแกนดูและดาวน์โหลดภาพ</div>
+    <h2 id="qr-title"></h2>
+    <p id="qr-sub"></p>
+    <div id="qr-img" class="qr-img"></div>
+    <p id="qr-url" class="qr-url"></p>
+    <div class="qr-actions">
+      <button type="button" class="btn outline" data-q="save">บันทึกรูป QR</button>
+      <button type="button" class="btn primary" data-q="print">พิมพ์ป้าย</button>
+      <button type="button" class="btn outline" data-q="close">ปิด</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="config.js?v=0.1.6"></script>
-<script src="app.js?v=0.1.6"></script>
+<script src="qr.js?v=0.1.10"></script>
+<script src="app.js?v=0.1.10"></script>
 </body>
 </html>

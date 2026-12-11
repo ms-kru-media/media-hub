@@ -191,3 +191,26 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 /* v0.1.6 อัลบั้มอาคารสถานที่ / ห้องเรียน */
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* v0.1.10 QR ของงาน */
+.ev-head .row > span{display:flex}
+.qrbox{position:fixed;inset:0;z-index:70;background:rgba(15,12,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.qrbox[hidden]{display:none}
+.qr-card{background:#fff;color:var(--ink);border-radius:20px;padding:24px 22px;width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.qr-logo{width:64px;height:64px;border-radius:14px;border:1px solid var(--line);object-fit:contain;padding:3px}
+.qr-eyebrow{font-size:13px;font-weight:700;color:var(--deep);letter-spacing:.04em;margin-top:6px}
+.qr-card h2{margin:0;font-size:21px;line-height:1.35}
+.qr-card p{margin:0;font-size:14px;color:var(--muted)}
+.qr-img{width:min(300px,72vw);aspect-ratio:1;margin:10px 0 4px;border:3px solid var(--brand);border-radius:16px;padding:6px;box-sizing:border-box}
+.qr-img svg{width:100%;height:100%;display:block;stroke:none;stroke-width:0}
+.qr-url{font-size:12px !important;word-break:break-all}
+.qr-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:12px}
+.qr-actions .btn{min-height:44px;padding:0 8px;font-size:14px}
+@media print{
+  body *{visibility:hidden}
+  .qrbox,.qrbox *{visibility:visible}
+  .qrbox{position:absolute;inset:0;background:#fff;align-items:flex-start;padding-top:20mm}
+  .qr-actions{display:none}
+  .qr-card{max-width:none;width:150mm}
+  .qr-img{width:110mm}
+}
