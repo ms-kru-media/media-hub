@@ -1,0 +1,14 @@
+{
+  "name": "MS Media Hub — คลังสื่อคณะวิทยาการจัดการ",
+  "short_name": "MS Media",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#211A31",
+  "theme_color": "#5B4789",
+  "lang": "th",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

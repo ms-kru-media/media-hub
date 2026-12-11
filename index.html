@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MS Media Hub — คลังสื่อคณะวิทยาการจัดการ</title>
+<meta name="description" content="คลังภาพกิจกรรมและสื่อประชาสัมพันธ์ คณะวิทยาการจัดการ มหาวิทยาลัยราชภัฏกาญจนบุรี">
+<meta name="theme-color" content="#5B4789">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=0.1">
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+
+<div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="ดูรูป">
+  <div class="viewer-top">
+    <button type="button" class="icon-btn light" data-act="close" aria-label="ปิด">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <span id="viewer-count" class="viewer-count"></span>
+    <span class="icon-btn-space"></span>
+  </div>
+  <div class="viewer-stage">
+    <button type="button" class="nav-btn prev" data-act="prev" aria-label="รูปก่อนหน้า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <img id="viewer-img" alt="">
+    <button type="button" class="nav-btn next" data-act="next" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="viewer-sheet">
+    <div id="viewer-caption" class="viewer-caption"></div>
+    <div class="viewer-actions">
+      <a id="viewer-social" class="btn ghost-light" target="_blank" rel="noopener">ขนาดโซเชียล</a>
+      <a id="viewer-full" class="btn gold" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        ดาวน์โหลดต้นฉบับ
+      </a>
+    </div>
+    <p class="viewer-hint">มือถือ: กด "ขนาดโซเชียล" แล้วกดค้างที่รูปเพื่อบันทึก</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js?v=0.1"></script>
+<script src="app.js?v=0.1"></script>
+</body>
+</html>
