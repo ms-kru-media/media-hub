@@ -125,15 +125,21 @@
           '<form class="search" id="home-search" role="search"><span aria-hidden="true">' + I.search + '</span>' +
             '<input type="search" name="q" placeholder="ค้นหางาน หรือแบนเนอร์" aria-label="ค้นหาทุกหมวด"></form>' +
           '<nav class="tiles" aria-label="หมวดหลัก">' +
-            '<a class="tile main" href="#/events">' + I.camera + '<span><b>กิจกรรม</b><small>' + (d.counts ? d.counts.events + ' งาน' : 'ภาพงานของคณะ') + '</small></span></a>' +
+            '<a class="tile main" href="#/events?org=fac">' + I.camera + '<span><b>ภาพกิจกรรมของคณะ</b><small id="cnt-fac">คณะวิทยาการจัดการ</small></span></a>' +
+            '<a class="tile uni" href="#/events?org=uni">' + I.camera + '<span><b>ภาพกิจกรรมของมหาวิทยาลัย</b><small id="cnt-uni">มรภ.กาญจนบุรี</small></span></a>' +
             '<a class="tile" href="#/pr">' + I.mega + '<span><b>สื่อประชาสัมพันธ์</b><small>แบนเนอร์ · แสดงความยินดี</small></span></a>' +
-            '<a class="tile wide" href="#/pkgs">' + I.box + '<span><b>ผลงานแพ็กเกจจิ้ง</b><small>ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ' + (d.counts && d.counts.pkg ? ' · ' + d.counts.pkg + ' ผลิตภัณฑ์' : '') + '</small></span></a>' +
+            '<a class="tile" href="#/pkgs">' + I.box + '<span><b>ภาพถ่ายผลิตภัณฑ์</b><small>ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ' + (d.counts && d.counts.pkg ? ' · ' + d.counts.pkg + ' ผลิตภัณฑ์' : '') + '</small></span></a>' +
             '<a class="tile soon" href="#/soon/portraits"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.person + '<span><b>ภาพบุคคล</b><small>อาจารย์และนักศึกษา</small></span></a>' +
             '<a class="tile soon" href="#/soon/request"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.form + '<span><b>ขอใช้บริการ</b><small>จองถ่ายภาพ · ขอทำสื่อ</small></span></a>' +
           '</nav>' +
           '<section><div class="sec-title"><h2>อัปเดตล่าสุด</h2><a href="#/events">ดูกิจกรรมทั้งหมด</a></div>' +
             (latest ? '<div class="latest">' + latest + '</div>' : '<p class="d">ยังไม่มีรายการที่เผยแพร่</p>') + '</section>' +
         '</div>' + footer() + '</div>';
+      api('events').then(function (list) {
+        var u = list.filter(isUni).length, f = list.length - u;
+        var a = document.getElementById('cnt-fac'), b = document.getElementById('cnt-uni');
+        if (a) a.textContent = f + ' งาน'; if (b) b.textContent = u + ' งาน';
+      }).catch(function () {});
       document.getElementById('home-search').addEventListener('submit', function (e) {
         e.preventDefault();
         var q = e.target.q.value.trim();
@@ -150,13 +156,15 @@
       list.forEach(function (e) { if (e.year && years.indexOf(e.year) < 0) years.push(e.year); });
       years.sort().reverse();
       var state = { year: params.year || '', q: params.q || '', org: params.org || '' };
-      app.innerHTML = pageHead('กิจกรรม', 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
+      app.innerHTML = pageHead('ภาพกิจกรรม', 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
         '<label class="search">' + I.search + '<input type="search" id="ev-q" placeholder="ค้นหาชื่องาน เช่น ไหว้ครู" aria-label="ค้นหาชื่องาน" value="' + esc(state.q) + '"></label>') +
         '<main class="wrap"><div class="chips" id="ev-org" style="padding-top:14px"></div><div class="chips" id="ev-years"></div><div class="list" id="ev-list"></div></main>' + footer(true);
       function render() {
         document.getElementById('ev-years').innerHTML = [''].concat(years).map(function (y) {
           return '<button type="button" class="chip" data-y="' + esc(y) + '" aria-pressed="' + (state.year === y) + '">' + (y ? 'ปี ' + esc(y) : 'ทั้งหมด') + '</button>';
         }).join('');
+        var h1 = document.querySelector('.page-head h1');
+        if (h1) h1.textContent = state.org === 'uni' ? 'ภาพกิจกรรมของมหาวิทยาลัย' : state.org === 'fac' ? 'ภาพกิจกรรมของคณะ' : 'ภาพกิจกรรมทั้งหมด';
         document.getElementById('ev-org').innerHTML = [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni']].map(function (o) {
           return '<button type="button" class="chip org' + o[2] + '" data-o="' + o[0] + '" aria-pressed="' + (state.org === o[0]) + '">' + o[1] + '</button>';
         }).join('');
@@ -302,7 +310,7 @@
     loading();
     api('pkgs').then(function (list) {
       var state = { q: params.q || '' };
-      app.innerHTML = pageHead('ผลงานแพ็กเกจจิ้ง', 'ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ', '#/',
+      app.innerHTML = pageHead('ภาพถ่ายผลิตภัณฑ์', 'ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ', '#/',
         '<label class="search">' + I.search + '<input type="search" id="pk-q" placeholder="ค้นหาชื่อผลิตภัณฑ์หรือชุมชน" aria-label="ค้นหาผลิตภัณฑ์" value="' + esc(state.q) + '"></label>') +
         '<main class="wrap"><div class="pk-grid" id="pk-list"></div></main>' + footer(true);
       function render() {
