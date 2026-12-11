@@ -7,6 +7,7 @@
   var memo = {};
   var PR_ORDER = ['แบนเนอร์คณะ', 'ยินดีกับอาจารย์', 'ยินดีกับนักศึกษา'];
   var PR_SHORT = { 'แบนเนอร์คณะ': 'แบนเนอร์คณะ', 'ยินดีกับอาจารย์': 'ยินดีกับอาจารย์', 'ยินดีกับนักศึกษา': 'ยินดีกับนักศึกษา' };
+  var ALBUM_SETS = { campus: 'ภาพอาคารสถานที่ (Drone Shot)', rooms: 'ภาพห้องเรียน ห้องปฏิบัติการ' };
   var MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
   // ---------- ไอคอน ----------
@@ -16,6 +17,8 @@
     camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
     person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     mega: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4z"/><path d="M17 9a4 4 0 010 6"/></svg>',
+    drone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>',
+    room: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M7 19l2-4M17 19l-2-4M12 15v5"/></svg>',
     box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>',
     form: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
@@ -129,6 +132,8 @@
             '<a class="tile uni" href="#/events?org=uni">' + I.camera + '<span><b>ภาพกิจกรรมของมหาวิทยาลัย</b><small id="cnt-uni">มรภ.กาญจนบุรี</small></span></a>' +
             '<a class="tile" href="#/pr">' + I.mega + '<span><b>สื่อประชาสัมพันธ์</b><small>แบนเนอร์ · แสดงความยินดี</small></span></a>' +
             '<a class="tile" href="#/pkgs">' + I.box + '<span><b>ภาพถ่ายผลิตภัณฑ์</b><small>ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ' + (d.counts && d.counts.pkg ? ' · ' + d.counts.pkg + ' ผลิตภัณฑ์' : '') + '</small></span></a>' +
+            '<a class="tile" href="#/albums/campus">' + I.drone + '<span><b>ภาพอาคารสถานที่</b><small>Drone Shot มหาวิทยาลัย</small></span></a>' +
+            '<a class="tile" href="#/albums/rooms">' + I.room + '<span><b>ภาพห้องเรียน ห้องปฏิบัติการ</b><small>ห้องเรียนและห้องแล็บ</small></span></a>' +
             '<a class="tile soon" href="#/soon/portraits"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.person + '<span><b>ภาพบุคคล</b><small>อาจารย์และนักศึกษา</small></span></a>' +
             '<a class="tile soon" href="#/soon/request"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.form + '<span><b>ขอใช้บริการ</b><small>จองถ่ายภาพ · ขอทำสื่อ</small></span></a>' +
           '</nav>' +
@@ -199,18 +204,19 @@
   }
 
   // ---------- หน้างาน ----------
-  function viewEvent(id) {
+  function viewEvent(id, kind) {
+    var isAlb = kind === 'album';
     loading();
-    api('event', { id: id }).then(function (ev) {
+    api(isAlb ? 'album' : 'event', { id: id }).then(function (ev) {
       var cats = ev.categories || [];
       var all = [];
       cats.forEach(function (c) { c.photos.forEach(function (p) { all.push({ id: p.id, name: p.name, cat: c.name }); }); });
       var state = { cat: '' };
       app.innerHTML = (DEMO ? demoBar() : '') +
         '<header class="ev-head"><div class="wrap"><div class="row">' +
-          '<a class="icon-btn back" href="#/events" aria-label="กลับไปรายการงาน" style="margin-left:-10px">' + I.back + '</a>' +
+          '<a class="icon-btn back" href="' + (isAlb ? '#/albums/' + encodeURIComponent(ev.set) : '#/events') + '" aria-label="ย้อนกลับ" style="margin-left:-10px">' + I.back + '</a>' +
           '<button type="button" class="icon-btn" id="ev-share" aria-label="แชร์ลิงก์งานนี้">' + I.share + '</button></div>' +
-          '<div class="tags" style="margin:2px 0 4px">' + orgBadge(ev) + '</div><h1>' + esc(ev.title) + '</h1><div class="meta"><span>' + esc(thaiDate(ev.date)) + '</span><span>' + all.length + ' รูป</span>' +
+          '<div class="tags" style="margin:2px 0 4px">' + (isAlb ? '<span class="tag">' + esc(ALBUM_SETS[ev.set] || 'อัลบั้ม') + '</span>' : orgBadge(ev)) + '</div><h1>' + esc(ev.title) + '</h1><div class="meta">' + (ev.date ? '<span>' + esc(thaiDate(ev.date)) + '</span>' : '') + '<span>' + all.length + ' รูป</span>' +
           (cats.length > 1 ? '<span>' + cats.length + ' หมวด</span>' : '') + '</div>' +
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
         '</div></header>' +
@@ -302,6 +308,30 @@
         }).join('') + '</div>' : '') +
         (!ev.length && !pr.length ? '<div class="state"><h2>ไม่พบรายการ</h2><p>ลองใช้คำที่สั้นลง เช่น ชื่องานบางส่วน</p></div>' : '') +
         '</main>' + footer(true);
+    }).catch(failed);
+  }
+
+  // ---------- อัลบั้ม (อาคารสถานที่ / ห้องเรียน) ----------
+  function viewAlbums(set) {
+    loading();
+    api('albums').then(function (all) {
+      var list = all.filter(function (x) { return x.set === set; });
+      var title = ALBUM_SETS[set] || 'อัลบั้ม';
+      app.innerHTML = pageHead(title, list.length + ' อัลบั้ม · ดาวน์โหลดไปใช้งานได้', '#/',
+        '<label class="search">' + I.search + '<input type="search" id="al-q" placeholder="ค้นหาชื่ออาคาร ห้อง หรือสถานที่" aria-label="ค้นหาอัลบั้ม"></label>') +
+        '<main class="wrap"><div class="list" id="al-list"></div></main>' + footer(true);
+      function render(q) {
+        q = (q || '').toLowerCase();
+        var items = list.filter(function (x) { return !q || (x.title + ' ' + x.tags.join(' ')).toLowerCase().indexOf(q) >= 0; });
+        document.getElementById('al-list').innerHTML = items.length ? items.map(function (x) {
+          return '<a class="card" href="#/album/' + encodeURIComponent(x.id) + '">' +
+            (x.cover ? '<img class="cover" src="' + esc(thumb(x.cover, 800)) + '" alt="" loading="lazy">' : '<div class="cover"></div>') +
+            '<div class="body"><h3>' + esc(x.title) + '</h3><div class="meta">' + (x.date ? '<span>ถ่ายเมื่อ ' + esc(thaiDate(x.date)) + '</span>' : '') + '<span>' + x.count + ' รูป</span></div>' +
+            (x.tags.length ? '<div class="tags">' + x.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</div></a>';
+        }).join('') : '<div class="state" style="grid-column:1/-1"><h2>ยังไม่มีอัลบั้ม</h2></div>';
+      }
+      render('');
+      document.getElementById('al-q').addEventListener('input', function (e) { render(e.target.value.trim()); });
     }).catch(failed);
   }
 
@@ -416,6 +446,8 @@
     else if (p[0] === 'event' && p[1]) viewEvent(p[1]);
     else if (p[0] === 'pr') viewPR(r.params);
     else if (p[0] === 'pkgs') viewPkgs(r.params);
+    else if (p[0] === 'albums' && p[1]) viewAlbums(p[1]);
+    else if (p[0] === 'album' && p[1]) viewEvent(p[1], 'album');
     else if (p[0] === 'pkg' && p[1]) viewPkg(p[1]);
     else if (p[0] === 'search') viewSearch(r.params);
     else if (p[0] === 'soon') viewSoon(p[1]);
@@ -450,6 +482,18 @@
       { id: 'k1', year: '2569', date: '2569-10-02', title: 'น้ำพริกตาแดง', owner: 'วิสาหกิจชุมชน[ชื่อชุมชน]', count: 6, tags: [], cover: 'k1a' },
       { id: 'k2', year: '2569', date: '2569-09-15', title: 'สบู่สมุนไพร', owner: '[ชื่อผู้ประกอบการ]', count: 5, tags: [], cover: 'k2a' }
     ];
+    var albums = [
+      { id: 'a1', set: 'campus', date: '2569-08-10', title: 'ภาพมุมสูงทั้งมหาวิทยาลัย', count: 12, tags: [], cover: 'a1c' },
+      { id: 'a2', set: 'campus', date: '2569-08-10', title: 'อาคารคณะวิทยาการจัดการ', count: 9, tags: [], cover: 'a2c' },
+      { id: 'a3', set: 'rooms', date: '2569-06-01', title: 'ห้องปฏิบัติการคอมพิวเตอร์', count: 8, tags: [], cover: 'a3c' }
+    ];
+    if (action === 'albums') return { ok: true, data: albums };
+    if (action === 'album') {
+      var al = albums.filter(function (x) { return x.id === params.id; })[0];
+      if (!al) return { ok: false, error: 'not found' };
+      var ps = []; for (var q2 = 1; q2 <= al.count; q2++) ps.push({ id: al.id + 'x' + q2, name: q2 + '.jpg' });
+      return { ok: true, data: { id: al.id, set: al.set, title: al.title, date: al.date, tags: [], categories: [{ name: 'รูปทั้งหมด', photos: ps }] } };
+    }
     if (action === 'pkgs') return { ok: true, data: pkgs };
     if (action === 'pkg') {
       var k = pkgs.filter(function (x) { return x.id === params.id; })[0];

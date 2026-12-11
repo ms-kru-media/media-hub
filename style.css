@@ -182,3 +182,12 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .grid.pk button{border-radius:12px}
 .pk-cta{background:var(--tint);border-radius:14px;padding:16px;margin:8px 0 40px;display:flex;flex-direction:column;gap:2px;color:var(--deep)}
 .pk-cta span{font-size:13px;color:var(--muted)}
+
+/* v0.1.4 ปุ่มภาพกิจกรรมคณะ / มหาวิทยาลัย */
+.tile.uni{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.tile.uni svg{color:var(--ink)}
+.tile.uni small{color:#3A3220}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v0.1.6 อัลบั้มอาคารสถานที่ / ห้องเรียน */
+@media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
