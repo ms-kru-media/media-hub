@@ -329,6 +329,19 @@
     if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
   });
 
+  // ---------- โหลดรูปย่อ: ค่อย ๆ แสดง และลองใหม่เมื่อ Drive ตอบไม่ทัน ----------
+  document.addEventListener('load', function (e) {
+    var t = e.target; if (t && t.tagName === 'IMG') t.classList.add('ok');
+  }, true);
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'IMG' || !t.src || t.src.indexOf('drive.google.com/thumbnail') < 0) return;
+    var n = Number(t.getAttribute('data-retry') || 0);
+    if (n >= 4) return;
+    t.setAttribute('data-retry', n + 1);
+    setTimeout(function () { t.src = t.src.replace(/&r=\d+$/, '') + '&r=' + (n + 1); }, 700 * (n + 1) + Math.random() * 600);
+  }, true);
+
   // ---------- เส้นทาง ----------
   function route() {
     if (!V.el.hidden) closeViewer();
@@ -351,7 +364,7 @@
     var palette = ['#8A73B4', '#B9A68A', '#9DB5A0', '#C7A0A0', '#A3A9C7', '#C9B98F', '#94AFAF', '#B7A3BE', '#A9B8C9'];
     var n = 0; for (var i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 997;
     var c = palette[n % palette.length];
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="' + c + '"/>' +
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="267" viewBox="0 0 400 300" preserveAspectRatio="none"><rect width="400" height="300" fill="' + c + '"/>' +
       '<g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6"><rect x="150" y="105" width="100" height="80" rx="10"/><circle cx="182" cy="135" r="11"/><path d="M250 165l-30-28-48 48"/></g></svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
