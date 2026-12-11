@@ -16,6 +16,7 @@
     camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
     person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     mega: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4z"/><path d="M17 9a4 4 0 010 6"/></svg>',
+    box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>',
     form: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
     down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
@@ -41,6 +42,9 @@
     if (DEMO) return demoImg(id, 1600);
     return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
   }
+  function isUni(e) { return (e.tags || []).some(function (t) { return t.indexOf('มหาวิทยาลัย') >= 0; }); }
+  function orgBadge(e) { return isUni(e) ? '<span class="tag uni">งานมหาวิทยาลัย</span>' : '<span class="tag fac">งานคณะ</span>'; }
+  function otherTags(e) { return (e.tags || []).filter(function (t) { return t.indexOf('มหาวิทยาลัย') < 0 && t !== 'งานคณะ'; }); }
   function folderUrl(id) { return 'https://drive.google.com/drive/folders/' + encodeURIComponent(id); }
   function toast(msg) {
     var t = document.getElementById('toast');
@@ -106,9 +110,9 @@
       var heroStyle = f && f.cover ? ' style="background-image:url(\'' + esc(thumb(f.cover, 1600)) + '\')"' : '';
       var latest = (d.latest || []).map(function (x) {
         var href = x.type === 'event' ? '#/event/' + encodeURIComponent(x.id) : '#/pr?tab=' + encodeURIComponent(x.cat || '');
-        var type = x.type === 'event' ? 'กิจกรรม' : (x.cat || 'สื่อประชาสัมพันธ์');
+        var type = x.type === 'event' ? (x.uni ? 'งานมหาวิทยาลัย' : 'งานคณะ') : (x.cat || 'สื่อประชาสัมพันธ์');
         var img = x.cover ? '<img src="' + esc(thumb(x.cover, 200)) + '" alt="" loading="lazy">' : '<span class="ph"></span>';
-        return '<a href="' + href + '">' + img + '<span><span class="type">' + esc(type) + '</span><span class="t">' + esc(x.title) +
+        return '<a href="' + href + '">' + img + '<span><span class="type' + (x.type === 'event' ? (x.uni ? ' uni' : ' fac') : '') + '">' + esc(type) + '</span><span class="t">' + esc(x.title) +
           '</span><span class="d">' + esc(thaiDate(x.date)) + '</span></span></a>';
       }).join('');
       app.innerHTML = (DEMO ? demoBar() : '') + '<div class="home">' +
@@ -122,8 +126,9 @@
             '<input type="search" name="q" placeholder="ค้นหางาน หรือแบนเนอร์" aria-label="ค้นหาทุกหมวด"></form>' +
           '<nav class="tiles" aria-label="หมวดหลัก">' +
             '<a class="tile main" href="#/events">' + I.camera + '<span><b>กิจกรรม</b><small>' + (d.counts ? d.counts.events + ' งาน' : 'ภาพงานของคณะ') + '</small></span></a>' +
-            '<a class="tile soon" href="#/soon/portraits"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.person + '<span><b>ภาพบุคคล</b><small>อาจารย์และนักศึกษา</small></span></a>' +
             '<a class="tile" href="#/pr">' + I.mega + '<span><b>สื่อประชาสัมพันธ์</b><small>แบนเนอร์ · แสดงความยินดี</small></span></a>' +
+            '<a class="tile wide" href="#/pkgs">' + I.box + '<span><b>ผลงานแพ็กเกจจิ้ง</b><small>ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ' + (d.counts && d.counts.pkg ? ' · ' + d.counts.pkg + ' ผลิตภัณฑ์' : '') + '</small></span></a>' +
+            '<a class="tile soon" href="#/soon/portraits"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.person + '<span><b>ภาพบุคคล</b><small>อาจารย์และนักศึกษา</small></span></a>' +
             '<a class="tile soon" href="#/soon/request"><span class="soon-tag">เร็ว ๆ นี้</span>' + I.form + '<span><b>ขอใช้บริการ</b><small>จองถ่ายภาพ · ขอทำสื่อ</small></span></a>' +
           '</nav>' +
           '<section><div class="sec-title"><h2>อัปเดตล่าสุด</h2><a href="#/events">ดูกิจกรรมทั้งหมด</a></div>' +
@@ -144,17 +149,22 @@
       var years = [];
       list.forEach(function (e) { if (e.year && years.indexOf(e.year) < 0) years.push(e.year); });
       years.sort().reverse();
-      var state = { year: params.year || '', q: params.q || '' };
+      var state = { year: params.year || '', q: params.q || '', org: params.org || '' };
       app.innerHTML = pageHead('กิจกรรม', 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
         '<label class="search">' + I.search + '<input type="search" id="ev-q" placeholder="ค้นหาชื่องาน เช่น ไหว้ครู" aria-label="ค้นหาชื่องาน" value="' + esc(state.q) + '"></label>') +
-        '<main class="wrap"><div class="chips" id="ev-years" style="padding-top:14px"></div><div class="list" id="ev-list"></div></main>' + footer(true);
+        '<main class="wrap"><div class="chips" id="ev-org" style="padding-top:14px"></div><div class="chips" id="ev-years"></div><div class="list" id="ev-list"></div></main>' + footer(true);
       function render() {
         document.getElementById('ev-years').innerHTML = [''].concat(years).map(function (y) {
           return '<button type="button" class="chip" data-y="' + esc(y) + '" aria-pressed="' + (state.year === y) + '">' + (y ? 'ปี ' + esc(y) : 'ทั้งหมด') + '</button>';
         }).join('');
+        document.getElementById('ev-org').innerHTML = [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni']].map(function (o) {
+          return '<button type="button" class="chip org' + o[2] + '" data-o="' + o[0] + '" aria-pressed="' + (state.org === o[0]) + '">' + o[1] + '</button>';
+        }).join('');
         var q = state.q.toLowerCase();
         var items = list.filter(function (e) {
-          return (!state.year || e.year === state.year) && (!q || (e.title + ' ' + e.tags.join(' ')).toLowerCase().indexOf(q) >= 0);
+          var org = isUni(e) ? 'uni' : 'fac';
+          return (!state.year || e.year === state.year) && (!state.org || state.org === org) &&
+            (!q || (e.title + ' ' + e.tags.join(' ')).toLowerCase().indexOf(q) >= 0);
         });
         document.getElementById('ev-list').innerHTML = items.length ? items.map(eventCard).join('') :
           '<div class="state" style="grid-column:1/-1"><h2>ไม่พบงาน</h2><p>ลองเปลี่ยนคำค้นหรือปีการศึกษา</p></div>';
@@ -164,6 +174,10 @@
         var b = e.target.closest('button'); if (!b) return;
         state.year = b.getAttribute('data-y'); render();
       });
+      document.getElementById('ev-org').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        state.org = b.getAttribute('data-o'); render();
+      });
       document.getElementById('ev-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); render(); });
     }).catch(failed);
   }
@@ -172,7 +186,7 @@
     return '<a class="card" href="#/event/' + encodeURIComponent(e.id) + '">' +
       (e.cover ? '<img class="cover" src="' + esc(thumb(e.cover, 800)) + '" alt="" loading="lazy">' : '<div class="cover"></div>') +
       '<div class="body"><h3>' + esc(e.title) + '</h3><div class="meta"><span>' + esc(thaiDate(e.date)) + '</span><span>' + e.count + ' รูป</span></div>' +
-      (e.tags.length ? '<div class="tags">' + e.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="tags">' + orgBadge(e) + otherTags(e).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' +
       '</div></a>';
   }
 
@@ -188,7 +202,7 @@
         '<header class="ev-head"><div class="wrap"><div class="row">' +
           '<a class="icon-btn back" href="#/events" aria-label="กลับไปรายการงาน" style="margin-left:-10px">' + I.back + '</a>' +
           '<button type="button" class="icon-btn" id="ev-share" aria-label="แชร์ลิงก์งานนี้">' + I.share + '</button></div>' +
-          '<h1>' + esc(ev.title) + '</h1><div class="meta"><span>' + esc(thaiDate(ev.date)) + '</span><span>' + all.length + ' รูป</span>' +
+          '<div class="tags" style="margin:2px 0 4px">' + orgBadge(ev) + '</div><h1>' + esc(ev.title) + '</h1><div class="meta"><span>' + esc(thaiDate(ev.date)) + '</span><span>' + all.length + ' รูป</span>' +
           (cats.length > 1 ? '<span>' + cats.length + ' หมวด</span>' : '') + '</div>' +
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
         '</div></header>' +
@@ -283,6 +297,45 @@
     }).catch(failed);
   }
 
+  // ---------- ผลงานแพ็กเกจจิ้ง ----------
+  function viewPkgs(params) {
+    loading();
+    api('pkgs').then(function (list) {
+      var state = { q: params.q || '' };
+      app.innerHTML = pageHead('ผลงานแพ็กเกจจิ้ง', 'ภาพผลิตภัณฑ์ชุมชนและผู้ประกอบการ', '#/',
+        '<label class="search">' + I.search + '<input type="search" id="pk-q" placeholder="ค้นหาชื่อผลิตภัณฑ์หรือชุมชน" aria-label="ค้นหาผลิตภัณฑ์" value="' + esc(state.q) + '"></label>') +
+        '<main class="wrap"><div class="pk-grid" id="pk-list"></div></main>' + footer(true);
+      function render() {
+        var q = state.q.toLowerCase();
+        var items = list.filter(function (x) { return !q || (x.title + ' ' + x.owner + ' ' + x.tags.join(' ')).toLowerCase().indexOf(q) >= 0; });
+        document.getElementById('pk-list').innerHTML = items.length ? items.map(function (x) {
+          return '<a class="pk-card" href="#/pkg/' + encodeURIComponent(x.id) + '">' +
+            (x.cover ? '<img src="' + esc(thumb(x.cover, 700)) + '" alt="" loading="lazy">' : '<span class="ph"></span>') +
+            '<span class="body"><b>' + esc(x.title) + '</b>' + (x.owner ? '<small>' + esc(x.owner) + '</small>' : '') +
+            '<small class="d">' + esc(thaiDate(x.date)) + ' · ' + x.count + ' ภาพ</small></span></a>';
+        }).join('') : '<div class="state" style="grid-column:1/-1"><h2>ยังไม่มีผลงาน</h2></div>';
+      }
+      render();
+      document.getElementById('pk-q').addEventListener('input', function (e) { state.q = e.target.value.trim(); render(); });
+    }).catch(failed);
+  }
+
+  function viewPkg(id) {
+    loading();
+    api('pkg', { id: id }).then(function (x) {
+      app.innerHTML = pageHead(x.title, (x.owner ? x.owner + ' · ' : '') + thaiDate(x.date), '#/pkgs') +
+        '<main class="wrap"><p class="pk-note">ภาพตัวอย่างผลงาน · ไฟล์ความละเอียดสูงส่งให้เจ้าของผลิตภัณฑ์โดยตรง</p>' +
+        '<div class="grid pk" id="pk-grid">' + x.photos.map(function (p, i) {
+          return '<button type="button" data-i="' + i + '" aria-label="ดูภาพที่ ' + (i + 1) + '"><img src="' + esc(thumb(p.id, 700)) + '" alt="" loading="lazy"></button>';
+        }).join('') + '</div>' +
+        '<div class="pk-cta"><b>สนใจให้ถ่ายภาพผลิตภัณฑ์ของคุณ?</b><span>ติดต่อคณะวิทยาการจัดการ มหาวิทยาลัยราชภัฏกาญจนบุรี</span></div></main>' + footer(true);
+      document.getElementById('pk-grid').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-i]'); if (!b) return;
+        openViewer(x.photos.map(function (p) { return { id: p.id, caption: x.title + (x.owner ? ' · ' + x.owner : '') }; }), Number(b.getAttribute('data-i')), { noDownload: true });
+      });
+    }).catch(failed);
+  }
+
   function viewSoon(which) {
     var t = which === 'portraits' ? 'ภาพบุคคล' : 'ขอใช้บริการ';
     app.innerHTML = pageHead(t, 'อยู่ระหว่างพัฒนา', '#/') +
@@ -293,8 +346,10 @@
 
   // ---------- ดูรูปเต็ม ----------
   var V = { list: [], i: 0, el: document.getElementById('viewer'), img: document.getElementById('viewer-img') };
-  function openViewer(list, i) {
+  function openViewer(list, i, opt) {
     V.list = list; V.i = i; V.el.hidden = false; document.body.style.overflow = 'hidden';
+    V.el.querySelector('.viewer-actions').style.display = opt && opt.noDownload ? 'none' : '';
+    V.el.querySelector('.viewer-hint').style.display = opt && opt.noDownload ? 'none' : '';
     showPhoto();
     V.el.querySelector('[data-act="close"]').focus();
   }
@@ -352,6 +407,8 @@
     else if (p[0] === 'events') viewEvents(r.params);
     else if (p[0] === 'event' && p[1]) viewEvent(p[1]);
     else if (p[0] === 'pr') viewPR(r.params);
+    else if (p[0] === 'pkgs') viewPkgs(r.params);
+    else if (p[0] === 'pkg' && p[1]) viewPkg(p[1]);
     else if (p[0] === 'search') viewSearch(r.params);
     else if (p[0] === 'soon') viewSoon(p[1]);
     else viewHome();
@@ -372,7 +429,7 @@
     var events = [
       { id: 'ev1', year: '2569', date: '2569-12-05', title: 'พิธีไหว้ครู ปีการศึกษา 2569', count: 24, tags: ['พิธีการ'], cover: 'p1' },
       { id: 'ev2', year: '2569', date: '2569-11-20', title: 'ปฐมนิเทศนักศึกษาใหม่ 2569', count: 18, tags: ['พิธีการ'], cover: 'p7' },
-      { id: 'ev3', year: '2569', date: '2569-11-08', title: 'สัมมนาวิชาการ การตลาดดิจิทัล', count: 12, tags: ['วิชาการ'], cover: 'p3' },
+      { id: 'ev3', year: '2569', date: '2569-11-08', title: 'พิธีพระราชทานปริญญาบัตร มรภ.กาญจนบุรี', count: 12, tags: ['งานมหาวิทยาลัย'], cover: 'p3' },
       { id: 'ev4', year: '2568', date: '2568-10-25', title: 'กีฬาสีคณะวิทยาการจัดการ', count: 30, tags: ['กีฬา'], cover: 'p5' }
     ];
     var pr = [
@@ -381,6 +438,17 @@
       { id: 't1', cat: 'ยินดีกับอาจารย์', date: '2569-11-25', title: '[ชื่ออาจารย์] ได้รับตำแหน่งผู้ช่วยศาสตราจารย์', tags: [] },
       { id: 's1', cat: 'ยินดีกับนักศึกษา', date: '2569-12-02', title: '[ชื่อนักศึกษา] รางวัลชนะเลิศแผนธุรกิจ', tags: [] }
     ];
+    var pkgs = [
+      { id: 'k1', year: '2569', date: '2569-10-02', title: 'น้ำพริกตาแดง', owner: 'วิสาหกิจชุมชน[ชื่อชุมชน]', count: 6, tags: [], cover: 'k1a' },
+      { id: 'k2', year: '2569', date: '2569-09-15', title: 'สบู่สมุนไพร', owner: '[ชื่อผู้ประกอบการ]', count: 5, tags: [], cover: 'k2a' }
+    ];
+    if (action === 'pkgs') return { ok: true, data: pkgs };
+    if (action === 'pkg') {
+      var k = pkgs.filter(function (x) { return x.id === params.id; })[0];
+      if (!k) return { ok: false, error: 'not found' };
+      var ph = []; for (var j = 1; j <= k.count; j++) ph.push({ id: k.id + 'p' + j, name: j + '.jpg' });
+      return { ok: true, data: { id: k.id, title: k.title, owner: k.owner, date: k.date, year: k.year, tags: [], photos: ph } };
+    }
     if (action === 'events') return { ok: true, data: events };
     if (action === 'pr') return { ok: true, data: pr };
     if (action === 'event') {
@@ -391,10 +459,10 @@
         categories: [{ name: 'พิธีเปิด', photos: mk('a', 9) }, { name: 'กิจกรรม', photos: mk('b', 9) }, { name: 'ถ่ายรวม', photos: mk('c', 6) }] } };
     }
     if (action === 'home') {
-      var latest = events.slice(0, 3).map(function (x) { return { type: 'event', id: x.id, title: x.title, date: x.date, cover: x.cover }; })
+      var latest = events.slice(0, 3).map(function (x) { return { type: 'event', id: x.id, title: x.title, date: x.date, cover: x.cover, uni: isUni(x) }; })
         .concat(pr.map(function (x) { return { type: 'pr', id: x.id, title: x.title, date: x.date, cat: x.cat, cover: x.id }; }));
       latest.sort(function (a, b) { return b.date.localeCompare(a.date); });
-      return { ok: true, data: { featured: events[0], latest: latest.slice(0, 6), counts: { events: events.length, pr: pr.length } } };
+      return { ok: true, data: { featured: events[0], latest: latest.slice(0, 6), counts: { events: events.length, pr: pr.length, pkg: 2 } } };
     }
     return { ok: false, error: 'unknown action' };
   }
