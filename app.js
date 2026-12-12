@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.3'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.3.1'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   var app = document.getElementById('app');
   var memo = {};
   var faceHits = {};   // ผลค้นหาใบหน้า เก็บในหน่วยความจำเท่านั้น (หายเมื่อปิดหน้า)
@@ -701,7 +701,7 @@
       '<label class="fld">ชื่อ-สกุลผู้ขอ *<input name="name" required maxlength="120" autocomplete="name"></label>' +
       '<div class="two-col"><label class="fld">สาขา / หน่วยงาน<input name="unit" maxlength="120"></label>' +
       '<label class="fld"><span><span id="rq-date-label">' + REQ_TYPES[0].date + '</span> *</span><input type="date" name="need" required min="' + minDay + '"></label></div>' +
-      '<label class="fld">ช่องทางติดต่อกลับ (อีเมลหรือเบอร์โทร) *<input name="contact" required maxlength="160" autocomplete="email"></label>' +
+      '<label class="fld">ช่องทางติดต่อกลับ (อีเมลหรือเบอร์โทร) *<input name="contact" required maxlength="160" autocomplete="email"><small class="fld-hint">กรอกอีเมลเพื่อรับแจ้งเมื่อสถานะคำขอเปลี่ยน</small></label>' +
       '<label class="fld">รายละเอียด *<textarea name="detail" rows="4" required maxlength="3000" id="rq-detail" placeholder="' + esc(REQ_TYPES[0].hint) + '"></textarea></label>' +
       '<label class="fld">ลิงก์ไฟล์ประกอบ (ถ้ามี)<input name="link" type="url" maxlength="500" placeholder="ลิงก์ Google Drive ของรูป โลโก้ หรือข้อความ"></label>' +
       '<label class="hp" aria-hidden="true">เว็บไซต์<input name="website" tabindex="-1" autocomplete="off"></label>' +
