@@ -1,6 +1,6 @@
 {
-  "name": "MS Media Hub — คลังสื่อคณะวิทยาการจัดการ",
-  "short_name": "MS Media",
+  "name": "Media Hub by Birddrum",
+  "short_name": "Media Hub",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -8,7 +8,7 @@
   "theme_color": "#5B4789",
   "lang": "th",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "assets/bd-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/bd-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
