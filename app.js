@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.3.1'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.3.2'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   var app = document.getElementById('app');
   var memo = {};
   var faceHits = {};   // ผลค้นหาใบหน้า เก็บในหน่วยความจำเท่านั้น (หายเมื่อปิดหน้า)
@@ -225,8 +225,11 @@
     api(isAlb ? 'album' : 'event', { id: id }).then(function (ev) {
       var cats = ev.categories || [];
       var all = [];
-      cats.forEach(function (c) { c.photos.forEach(function (p) { all.push({ id: p.id, name: p.name, cat: c.name }); }); });
-      var state = { cat: '', face: !isAlb && !!faceHits[id] };
+      cats.forEach(function (c) { c.key = c.key || c.name; c.photos.forEach(function (p) { all.push({ id: p.id, name: p.name, cat: c.key }); }); });
+      var isPortrait = isAlb && (ev.set === 'staff' || ev.set === 'students');
+      function catLabel(c) { return c.date ? thaiDate(c.date) + (c.name ? ' · ' + c.name : '') : c.name; }
+      function baseName(n) { return String(n || '').replace(/\.[^.]+$/, '').replace(/_/g, ' '); }
+      var state = { cat: '', q: '', face: !isAlb && !!faceHits[id] };
       app.innerHTML = (DEMO ? demoBar() : '') +
         '<header class="ev-head"><div class="wrap"><div class="row">' +
           '<a class="icon-btn back" href="' + (isAlb ? (ev.set === 'staff' || ev.set === 'students' ? '#/portraits?tab=' + ev.set : '#/albums/' + encodeURIComponent(ev.set)) : '#/events') + '" aria-label="ย้อนกลับ" style="margin-left:-10px">' + I.back + '</a>' +
@@ -235,7 +238,9 @@
           (cats.length > 1 ? '<span>' + cats.length + ' หมวด</span>' : '') + '</div>' +
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
         '</div></header>' +
-        '<main class="wrap"><div id="ev-face"></div><div class="toolbar"><span class="hint" id="ev-hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด</span>' +
+        '<main class="wrap"><div id="ev-face"></div>' +
+          (isPortrait ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="ค้นหาชื่อ หรือรหัสนักศึกษา" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
+          '<div class="toolbar"><span class="hint" id="ev-hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด</span>' +
           '<button type="button" class="btn outline sm" id="ev-sel">เลือกหลายรูป</button></div><div class="grid" id="ev-grid"></div></main>' +
         '<div class="dock"><div class="wrap" id="ev-dock"></div></div>';
       var shown = all, picked = {};
@@ -249,11 +254,13 @@
       }
       function render() {
         if (cats.length > 1) {
-          document.getElementById('ev-cats').innerHTML = [''].concat(cats.map(function (c) { return c.name; })).map(function (n) {
-            return '<button type="button" class="chip" data-c="' + esc(n) + '" aria-pressed="' + (state.cat === n) + '">' + (n ? esc(n) : 'ทั้งหมด') + '</button>';
-          }).join('');
+          document.getElementById('ev-cats').innerHTML = '<button type="button" class="chip" data-c="" aria-pressed="' + (state.cat === '') + '">ทั้งหมด</button>' +
+            cats.map(function (c) {
+              return '<button type="button" class="chip" data-c="' + esc(c.key) + '" aria-pressed="' + (state.cat === c.key) + '">' + esc(catLabel(c)) + '</button>';
+            }).join('');
         }
         shown = state.cat ? all.filter(function (p) { return p.cat === state.cat; }) : all;
+        if (state.q) { var qq = state.q.toLowerCase(); shown = shown.filter(function (p) { return baseName(p.name).toLowerCase().indexOf(qq) >= 0; }); }
         if (state.face && faceHits[id]) {
           var rank = {}; faceHits[id].forEach(function (pid, k) { rank[pid] = k; });
           shown = shown.filter(function (p) { return rank[p.id] !== undefined; }).sort(function (a, b) { return rank[a.id] - rank[b.id]; });
@@ -261,8 +268,8 @@
         renderFace();
         document.getElementById('ev-grid').innerHTML = shown.length ? shown.map(function (p, i) {
           return '<button type="button" data-i="' + i + '"' + (state.sel ? ' class="pick' + (picked[p.id] ? ' on' : '') + '" aria-pressed="' + !!picked[p.id] + '" aria-label="เลือกรูปที่ ' + (i + 1) + '"' : ' aria-label="เปิดรูปที่ ' + (i + 1) + '"') +
-            '><img src="' + esc(thumb(p.id, 400)) + '" alt="" loading="lazy"></button>';
-        }).join('') : '<p class="state" style="grid-column:1/-1">ยังไม่มีรูปในงานนี้</p>';
+            '><img src="' + esc(thumb(p.id, 400)) + '" alt="" loading="lazy">' + (isPortrait ? '<span class="cap">' + esc(baseName(p.name)) + '</span>' : '') + '</button>';
+        }).join('') : '<p class="state" style="grid-column:1/-1">' + (state.q ? 'ไม่พบรูปที่ตรงกับ "' + esc(state.q) + '"' : 'ยังไม่มีรูปในงานนี้') + '</p>';
         document.getElementById('ev-hint').textContent = state.sel ? 'แตะรูปเพื่อเลือก (สูงสุดครั้งละ 50 รูป)' : 'แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด';
         document.getElementById('ev-sel').textContent = state.sel ? 'ยกเลิก' : 'เลือกหลายรูป';
         renderDock();
@@ -287,6 +294,8 @@
         render();
       });
       if (!isAlb) faceInfo(id).then(function (fi) { if (fi.on && fi.has) { state.faceOk = true; renderFace(); } }).catch(function () {});
+      var qEl = document.getElementById('ev-q');
+      if (qEl) qEl.addEventListener('input', function () { state.q = qEl.value.trim(); render(); });
       var catsEl = document.getElementById('ev-cats');
       if (catsEl) catsEl.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
@@ -936,6 +945,12 @@
       var al = albums.filter(function (x) { return x.id === params.id; })[0];
       if (!al) return { ok: false, error: 'not found' };
       var ps = []; for (var q2 = 1; q2 <= al.count; q2++) ps.push({ id: al.id + 'x' + q2, name: q2 + '.jpg' });
+      if (al.set === 'students' || al.set === 'staff') {
+        var mk = function (pre, names) { return names.map(function (n, i) { return { id: al.id + pre + i, name: n + '.jpg' }; }); };
+        return { ok: true, data: { id: al.id, set: al.set, title: al.title, date: al.date, tags: [], categories: [
+          { key: '2569-05-10_นศ ปี1', name: 'นศ ปี1', date: '2569-05-10', photos: mk('n', ['6901001_นายเอ ตั้งใจเรียน', '6901002_นางสาวบี ขยันดี', '6901003_นายซี ใฝ่รู้']) },
+          { key: '2568-05-02_นศ ปี1', name: 'นศ ปี1', date: '2568-05-02', photos: mk('o', ['6801001_นายดี มีสุข-1', '6801001_นายดี มีสุข-2']) }] } };
+      }
       return { ok: true, data: { id: al.id, set: al.set, title: al.title, date: al.date, tags: [], categories: [{ name: 'รูปทั้งหมด', photos: ps }] } };
     }
     if (action === 'pkgs') return { ok: true, data: pkgs };
