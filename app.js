@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.5.1'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.5.4'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -273,7 +273,7 @@
         '</div></header>' +
         '<main class="wrap"><div id="ev-face"></div>' +
           (named ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (isPortrait ? 'ค้นหาชื่อ หรือรหัสนักศึกษา' : 'ค้นหาชื่ออาคาร สถานที่ หรือห้อง') + '" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
-          (locked ? '<div class="lock-note">' + I.lock + '<span><b>ภาพตัวอย่าง</b> ขยายและดาวน์โหลดได้เฉพาะผู้ที่ได้รับลิงก์จากผู้ดูแล · <a href="#/request">ขอรับไฟล์ภาพ</a></span></div>' : '') +
+          (locked ? '<div class="lock-note">' + I.lock + '<span><b>ภาพตัวอย่าง</b> ขยายและดาวน์โหลดได้เฉพาะผู้ที่ได้รับลิงก์จากผู้ดูแล · <a href="#/getfile?album=' + encodeURIComponent(id) + '&title=' + encodeURIComponent(ev.title || '') + '">ขอรับไฟล์ภาพ</a></span></div>' : '') +
           '<div class="toolbar"' + (locked ? ' style="display:none"' : '') + '><span class="hint" id="ev-hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด</span>' +
           '<button type="button" class="btn outline sm" id="ev-sel">เลือกหลายรูป</button></div><div class="grid' + (locked ? ' locked' : '') + '" id="ev-grid"></div></main>' +
           (locked ? '' : '<div class="dock"><div class="wrap" id="ev-dock"></div></div>');
@@ -721,12 +721,63 @@
     { name: 'ถ่ายภาพกิจกรรม', date: 'วันที่จัดงาน', hint: 'ชื่องาน สถานที่ เวลาเริ่ม–เลิก จำนวนผู้ร่วมงานโดยประมาณ' },
     { name: 'ถ่ายภาพบุคคล', date: 'วันที่สะดวกถ่าย', hint: 'ถ่ายในสตูดิโอหรือนอกสถานที่ จำนวนคน และนำภาพไปใช้ทำอะไร' },
     { name: 'แบนเนอร์ประชาสัมพันธ์', date: 'วันที่ต้องใช้', hint: 'หัวข้อ ข้อความที่ต้องการ ขนาดที่ใช้ (โพสต์ / Story / ไวนิล)' },
-    { name: 'ภาพแสดงความยินดี', date: 'วันที่ต้องใช้', hint: 'ชื่อผู้ได้รับ ความสำเร็จ และแนบลิงก์รูปบุคคล' }];
+    { name: 'ภาพแสดงความยินดี', date: 'วันที่ต้องใช้', hint: 'ชื่อผู้ได้รับ ความสำเร็จ และแนบลิงก์รูปบุคคล' },
+    { name: 'ขอรับไฟล์ภาพ', date: 'ต้องการรับภายในวันที่', hint: 'อัลบั้มหรือชุดภาพที่ต้องการ และนำไปใช้ทำอะไร (เช่น ทำโปรไฟล์ ผลงานวิชาการ ประชาสัมพันธ์)', lead: 0 }
+  ];
   var LEAD_HOURS = Number(C.REQUEST_LEAD_HOURS || 24);
   function isoDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function beDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || ''; var y = Number(m[1]); return thaiDate((y < 2400 ? y + 543 : y) + '-' + m[2] + '-' + m[3]); }
   function myCodes() { try { return JSON.parse(localStorage.getItem('msh_req') || '[]'); } catch (e) { return []; } }
   function saveCode(c) { try { var a = myCodes().filter(function (x) { return x !== c; }); a.unshift(c); localStorage.setItem('msh_req', JSON.stringify(a.slice(0, 10))); } catch (e) {} }
+
+  function doneHtml(code, title) {
+    return '<div class="rq-done">' + I.check + '<h2>' + esc(title || 'ส่งคำขอเรียบร้อย') + '</h2><p>รหัสคำขอของคุณ</p>' +
+      '<div class="rq-code">' + esc(code) + '</div>' +
+      '<button type="button" class="btn outline" data-copy="' + esc(code) + '">คัดลอกรหัส</button>' +
+      '<p>เก็บรหัสนี้ไว้ใช้ติดตามสถานะ ผู้ดูแลจะติดต่อกลับตามช่องทางที่ให้ไว้</p>' +
+      '<a class="btn primary wide" href="#/request?tab=track&code=' + encodeURIComponent(code) + '">ติดตามสถานะ</a></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () { toast('คัดลอกรหัสแล้ว'); });
+  });
+
+  // หน้าขอรับไฟล์ภาพ (แยกจากคำขอใช้บริการ) กรอกแค่ 4 ช่อง
+  function viewGetFile(params) {
+    var hasAlbum = !!params.album;
+    var albumLink = hasAlbum ? location.href.split('#')[0] + '#/album/' + params.album : '';
+    var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    app.innerHTML = pageHead('ขอรับไฟล์ภาพ', 'รับลิงก์ไฟล์ขนาดเต็มทางอีเมล', hasAlbum ? '#/album/' + encodeURIComponent(params.album) : '#/') +
+      '<main class="wrap" id="gf-body"><form class="rq-form" id="gf-form" novalidate>' +
+      (hasAlbum ? '<div class="gf-album">' + I.folder + '<span>อัลบั้มที่ขอ<b>' + esc(params.title || 'อัลบั้มนี้') + '</b></span></div>' : '') +
+      '<label class="fld">ชื่อ-สกุลผู้ขอ *<input name="name" required maxlength="120" autocomplete="name"></label>' +
+      '<label class="fld">อีเมล *<input name="email" type="email" required maxlength="160" autocomplete="email" inputmode="email" placeholder="name@example.com">' +
+        '<small class="fld-hint">ผู้ดูแลจะส่งลิงก์ไฟล์ขนาดเต็มไปที่อีเมลนี้</small></label>' +
+      '<label class="fld">' + (hasAlbum ? 'ภาพที่ต้องการ / นำไปใช้ทำอะไร (ไม่บังคับ)' : 'อัลบั้มหรือภาพที่ต้องการ *') +
+        '<textarea name="note" rows="3" maxlength="2000"' + (hasAlbum ? '' : ' required') + ' placeholder="' + (hasAlbum ? 'เช่น ขอเฉพาะรูปรหัส 6801001 · ใช้ทำโปรไฟล์' : 'ชื่ออัลบั้ม หรือชื่อ/รหัสในภาพ และนำไปใช้ทำอะไร') + '"></textarea></label>' +
+      '<label class="hp" aria-hidden="true">เว็บไซต์<input name="website" tabindex="-1" autocomplete="off"></label>' +
+      '<p class="rq-note">ผู้ดูแลจะตรวจคำขอแล้วส่งลิงก์ไปทางอีเมล · ได้รหัสคำขอไว้ติดตามสถานะทันทีหลังส่ง</p>' +
+      '<p class="rq-err" id="gf-err" role="alert"></p>' +
+      '<button type="submit" class="btn primary wide" id="gf-send">ส่งคำขอรับไฟล์</button></form></main>' + footer(true);
+    var form = document.getElementById('gf-form');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements, err = document.getElementById('gf-err');
+      var name = f.name.value.trim(), email = f.email.value.trim(), note = f.note.value.trim();
+      if (!name || !email) { err.textContent = 'กรุณากรอกชื่อและอีเมล'; return; }
+      if (!EMAIL.test(email)) { err.textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; f.email.focus(); return; }
+      if (!hasAlbum && !note) { err.textContent = 'กรุณาระบุอัลบั้มหรือภาพที่ต้องการ'; return; }
+      var detail = (hasAlbum ? 'อัลบั้ม: ' + (params.title || params.album) : '') + (note ? (hasAlbum ? '\n' : '') + note : '');
+      var data = { action: 'request', type: 'ขอรับไฟล์ภาพ', name: name, unit: '', contact: email,
+        need: isoDay(new Date()), detail: detail, link: albumLink.indexOf('https://') === 0 ? albumLink : '', website: f.website.value };
+      err.textContent = '';
+      var btn = document.getElementById('gf-send'); btn.disabled = true; btn.textContent = 'กำลังส่ง…';
+      postApi(data).then(function (res) {
+        saveCode(res.code);
+        document.getElementById('gf-body').innerHTML = doneHtml(res.code, 'ส่งคำขอรับไฟล์เรียบร้อย');
+      }).catch(function (x) { err.textContent = x.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง'; btn.disabled = false; btn.textContent = 'ส่งคำขอรับไฟล์'; });
+    });
+  }
 
   function viewRequest(params) {
     var tab = params.tab === 'track' ? 'track' : 'form';
@@ -739,18 +790,25 @@
       var b = e.target.closest('button[data-t]'); if (b) go('#/request?tab=' + b.getAttribute('data-t'));
     });
     if (tab === 'track') return renderTrack(params.code || '');
-    var minDay = isoDay(new Date(Date.now() + LEAD_HOURS * 3600000));
+    var preIdx = 0;
+    if (params.type === 'file') REQ_TYPES.forEach(function (t, i) { if (t.lead === 0) preIdx = i; });
+    var leadOf = function (t) { return t.lead === 0 ? 0 : LEAD_HOURS; };
+    var minFor = function (t) { return isoDay(new Date(Date.now() + leadOf(t) * 3600000)); };
+    var minDay = minFor(REQ_TYPES[preIdx]);
+    var preDetail = params.title ? 'ขอรับไฟล์ภาพจาก: ' + params.title + '\nนำไปใช้: ' : '';
+    var preLink = params.album ? location.href.split('#')[0] + '#/album/' + params.album : '';
     var body = document.getElementById('rq-body');
     body.innerHTML = '<form class="rq-form" id="rq-form" novalidate>' +
       '<fieldset class="rq-types"><legend>ต้องการให้ช่วยเรื่องอะไร *</legend>' + REQ_TYPES.map(function (t, i) {
-        return '<label class="rq-type"><input type="radio" name="type" value="' + esc(t.name) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(t.name) + '</span></label>';
+        if (t.lead === 0) return '';
+        return '<label class="rq-type"><input type="radio" name="type" value="' + esc(t.name) + '"' + (i === preIdx ? ' checked' : '') + '><span>' + esc(t.name) + '</span></label>';
       }).join('') + '</fieldset>' +
       '<label class="fld">ชื่อ-สกุลผู้ขอ *<input name="name" required maxlength="120" autocomplete="name"></label>' +
       '<div class="two-col"><label class="fld">สาขา / หน่วยงาน<input name="unit" maxlength="120"></label>' +
-      '<label class="fld"><span><span id="rq-date-label">' + REQ_TYPES[0].date + '</span> *</span><input type="date" name="need" required min="' + minDay + '"></label></div>' +
+      '<label class="fld"><span><span id="rq-date-label">' + REQ_TYPES[preIdx].date + '</span> *</span><input type="date" name="need" required min="' + minDay + '"></label></div>' +
       '<label class="fld">ช่องทางติดต่อกลับ (อีเมลหรือเบอร์โทร) *<input name="contact" required maxlength="160" autocomplete="email"><small class="fld-hint">กรอกอีเมลเพื่อรับแจ้งเมื่อสถานะคำขอเปลี่ยน</small></label>' +
-      '<label class="fld">รายละเอียด *<textarea name="detail" rows="4" required maxlength="3000" id="rq-detail" placeholder="' + esc(REQ_TYPES[0].hint) + '"></textarea></label>' +
-      '<label class="fld">ลิงก์ไฟล์ประกอบ (ถ้ามี)<input name="link" type="url" maxlength="500" placeholder="ลิงก์ Google Drive ของรูป โลโก้ หรือข้อความ"></label>' +
+      '<label class="fld">รายละเอียด *<textarea name="detail" rows="4" required maxlength="3000" id="rq-detail" placeholder="' + esc(REQ_TYPES[preIdx].hint) + '">' + esc(preDetail) + '</textarea></label>' +
+      '<label class="fld">ลิงก์ไฟล์ประกอบ (ถ้ามี)<input name="link" type="url" maxlength="500" value="' + esc(preLink) + '" placeholder="ลิงก์ Google Drive ของรูป โลโก้ หรือข้อความ"></label>' +
       '<label class="hp" aria-hidden="true">เว็บไซต์<input name="website" tabindex="-1" autocomplete="off"></label>' +
       '<p class="rq-note">โปรดส่งคำขอล่วงหน้าอย่างน้อย ' + (LEAD_HOURS % 24 ? LEAD_HOURS + ' ชั่วโมง' : (LEAD_HOURS / 24 === 1 ? '24 ชั่วโมง' : LEAD_HOURS / 24 + ' วัน')) + ' · ได้รหัสคำขอไว้ติดตามสถานะทันทีหลังส่ง</p>' +
       '<p class="rq-err" id="rq-err" role="alert"></p>' +
@@ -760,6 +818,7 @@
       if (e.target.name !== 'type') return;
       var t = REQ_TYPES.filter(function (x) { return x.name === e.target.value; })[0];
       document.getElementById('rq-date-label').textContent = t.date;
+      minDay = minFor(t); form.elements.need.min = minDay;
       document.getElementById('rq-detail').placeholder = t.hint;
     });
     form.addEventListener('submit', function (e) {
@@ -768,7 +827,7 @@
       var data = { action: 'request', type: (form.querySelector('input[name=type]:checked') || {}).value, name: f.name.value.trim(), unit: f.unit.value.trim(),
         contact: f.contact.value.trim(), need: f.need.value, detail: f.detail.value.trim(), link: f.link.value.trim(), website: f.website.value };
       if (!data.name || !data.contact || !data.need || !data.detail) { err.textContent = 'กรุณากรอกช่องที่มีเครื่องหมาย * ให้ครบ'; return; }
-      if (data.need < minDay) { err.textContent = 'วันที่ต้องการต้องห่างจากวันนี้อย่างน้อย ' + LEAD_HOURS + ' ชั่วโมง'; return; }
+      if (data.need < minDay) { err.textContent = minDay === isoDay(new Date()) ? 'เลือกวันที่ตั้งแต่วันนี้เป็นต้นไป' : 'วันที่ต้องการต้องห่างจากวันนี้อย่างน้อย ' + LEAD_HOURS + ' ชั่วโมง'; return; }
       if (data.link && !/^https?:\/\//.test(data.link)) { err.textContent = 'ลิงก์ไฟล์ประกอบต้องขึ้นต้นด้วย https://'; return; }
       err.textContent = '';
       var btn = document.getElementById('rq-send'); btn.disabled = true; btn.textContent = 'กำลังส่ง…';
@@ -934,6 +993,7 @@
     else if (p[0] === 'soon') viewSoon(p[1]);
     else if (p[0] === 'portraits') viewPortraits(r.params);
     else if (p[0] === 'request') viewRequest(r.params);
+    else if (p[0] === 'getfile') viewGetFile(r.params);
     else if (p[0] === 'face' && p[1]) viewFace(p[1]);
     else if (p[0] === 'admin' && p[1] === 'face') viewFaceAdmin();
     else viewHome();
