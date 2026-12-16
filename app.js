@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.5.6'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.5.7'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -272,7 +272,7 @@
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
         '</div></header>' +
         '<main class="wrap"><div id="ev-face"></div>' +
-          (named ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (isPortrait ? 'ค้นหาชื่อ หรือรหัสนักศึกษา' : 'ค้นหาชื่ออาคาร สถานที่ หรือห้อง') + '" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
+          (named ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (ev.set === 'students' ? 'ค้นหาชื่อ หรือรหัสนักศึกษา' : ev.set === 'staff' ? 'ค้นหาชื่อ หรือวันที่ถ่าย' : 'ค้นหาชื่ออาคาร สถานที่ หรือห้อง') + '" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
           (locked ? '<div class="lock-note">' + I.lock + '<span><b>ภาพตัวอย่าง</b> ขยายและดาวน์โหลดได้เฉพาะผู้ที่ได้รับลิงก์จากผู้ดูแล · <a href="#/getfile?album=' + encodeURIComponent(id) + '&title=' + encodeURIComponent(ev.title || '') + '">ขอรับไฟล์ภาพ</a></span></div>' : '') +
           '<div class="toolbar"' + (locked ? ' style="display:none"' : '') + '><span class="hint" id="ev-hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด</span>' +
           '<button type="button" class="btn outline sm" id="ev-sel">เลือกหลายรูป</button></div><div class="grid' + (locked ? ' locked' : '') + '" id="ev-grid"></div></main>' +
@@ -1047,6 +1047,10 @@
       if (al.set === 'campus' || al.set === 'rooms') {
         var cn = ['2569-06-10_อาคารคณะวิทยาการจัดการ', '2569-03-02_หอประชุม', '2568-11-02_อาคารคณะวิทยาการจัดการ มุมสูง', '2568-08-15_ลานกิจกรรม'];
         return { ok: true, data: { full: ['campus', 'staff', 'students'].indexOf(al.set) < 0 || !!params.k, id: al.id, set: al.set, title: al.title, date: al.date, tags: [], categories: [{ key: '_loose', name: 'รูปทั้งหมด', photos: cn.map(function (n, i) { return { id: al.id + 'c' + i, name: n + '.jpg' }; }) }] } };
+      }
+      if (al.set === 'staff') {
+        var sn = ['2569-06-10_อ.จิ้ง-1', '2569-06-10_อ.จิ้ง-2', '2569-06-10_อ.จิ้ง-3', '2568-05-02_อ.จิ้ง-1', '2568-05-02_อ.จิ้ง-2', '2567-08-15_อ.จิ้ง-1'];
+        return { ok: true, data: { full: !!params.k, id: al.id, set: al.set, title: 'อ.จิ้ง', date: al.date, tags: [], categories: [{ key: '_loose', name: 'รูปทั้งหมด', photos: sn.map(function (n, i) { return { id: al.id + 's' + i, name: n + '.jpg' }; }) }] } };
       }
       if (al.set === 'students' || al.set === 'staff') {
         var mk = function (pre, names) { return names.map(function (n, i) { return { id: al.id + pre + i, name: n + '.jpg' }; }); };
