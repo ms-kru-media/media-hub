@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.5.5'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.5.6'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -669,7 +669,7 @@
     loading();
     api('pkg', { id: id }).then(function (x) {
       app.innerHTML = pageHead(x.title, (x.owner ? x.owner + ' · ' : '') + thaiDate(x.date), '#/pkgs') +
-        '<main class="wrap"><p class="pk-note">ภาพตัวอย่างผลงาน · ไฟล์ความละเอียดสูงส่งให้เจ้าของผลิตภัณฑ์โดยตรง</p>' +
+        '<main class="wrap"><div class="lock-note">' + I.lock + '<span><b>ภาพตัวอย่างผลงาน</b> ขยายและดาวน์โหลดได้เฉพาะผู้ที่ได้รับลิงก์จากผู้ดูแล · <a href="#/getfile?pkg=' + encodeURIComponent(id) + '&title=' + encodeURIComponent(x.title + (x.owner ? ' · ' + x.owner : '')) + '">ขอรับไฟล์ภาพ</a></span></div>' +
         '<div class="grid pk" id="pk-grid">' + x.photos.map(function (p, i) {
           return '<div class="tile-lock"><img src="' + esc(thumb(p.id, 400)) + '" alt="" loading="lazy" draggable="false"></div>';
         }).join('') + '</div>' +
@@ -744,12 +744,13 @@
 
   // หน้าขอรับไฟล์ภาพ (แยกจากคำขอใช้บริการ) กรอกแค่ 4 ช่อง
   function viewGetFile(params) {
-    var hasAlbum = !!params.album;
-    var albumLink = hasAlbum ? location.href.split('#')[0] + '#/album/' + params.album : '';
+    var src = params.album ? 'album/' + params.album : params.pkg ? 'pkg/' + params.pkg : '';
+    var hasAlbum = !!src;
+    var albumLink = hasAlbum ? location.href.split('#')[0] + '#/' + src : '';
     var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    app.innerHTML = pageHead('ขอรับไฟล์ภาพ', 'รับลิงก์ไฟล์ขนาดเต็มทางอีเมล', hasAlbum ? '#/album/' + encodeURIComponent(params.album) : '#/') +
+    app.innerHTML = pageHead('ขอรับไฟล์ภาพ', 'รับลิงก์ไฟล์ขนาดเต็มทางอีเมล', hasAlbum ? '#/' + src : '#/') +
       '<main class="wrap" id="gf-body"><form class="rq-form" id="gf-form" novalidate>' +
-      (hasAlbum ? '<div class="gf-album">' + I.folder + '<span>อัลบั้มที่ขอ<b>' + esc(params.title || 'อัลบั้มนี้') + '</b></span></div>' : '') +
+      (hasAlbum ? '<div class="gf-album">' + I.folder + '<span>' + (params.pkg ? 'ผลิตภัณฑ์ที่ขอ' : 'อัลบั้มที่ขอ') + '<b>' + esc(params.title || 'อัลบั้มนี้') + '</b></span></div>' : '') +
       '<label class="fld">ชื่อ-สกุลผู้ขอ *<input name="name" required maxlength="120" autocomplete="name"></label>' +
       '<label class="fld">อีเมล *<input name="email" type="email" required maxlength="160" autocomplete="email" inputmode="email" placeholder="name@example.com">' +
         '<small class="fld-hint">ผู้ดูแลจะส่งลิงก์ไฟล์ขนาดเต็มไปที่อีเมลนี้</small></label>' +
@@ -767,7 +768,7 @@
       if (!name || !email) { err.textContent = 'กรุณากรอกชื่อและอีเมล'; return; }
       if (!EMAIL.test(email)) { err.textContent = 'รูปแบบอีเมลไม่ถูกต้อง'; f.email.focus(); return; }
       if (!hasAlbum && !note) { err.textContent = 'กรุณาระบุอัลบั้มหรือภาพที่ต้องการ'; return; }
-      var detail = (hasAlbum ? 'อัลบั้ม: ' + (params.title || params.album) : '') + (note ? (hasAlbum ? '\n' : '') + note : '');
+      var detail = (hasAlbum ? (params.pkg ? 'ผลิตภัณฑ์: ' : 'อัลบั้ม: ') + (params.title || params.album || params.pkg) : '') + (note ? (hasAlbum ? '\n' : '') + note : '');
       var data = { action: 'request', type: 'ขอรับไฟล์ภาพ', name: name, unit: '', contact: email,
         need: isoDay(new Date()), detail: detail, link: albumLink.indexOf('https://') === 0 ? albumLink : '', website: f.website.value };
       err.textContent = '';
