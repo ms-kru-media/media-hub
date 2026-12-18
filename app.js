@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.5.8'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.5.9'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -82,7 +82,17 @@
   function go(hash) { location.hash = hash; }
 
   // ---------- เรียกข้อมูล ----------
+  // ป้องกันหน้าเก่าที่ยังโหลดไม่เสร็จ มาเขียนทับหน้าใหม่หลังผู้ใช้กดไปหน้าอื่นแล้ว
+  var navSeq = 0;
+  function guard(seq, p) {
+    return p.then(function (d) { if (seq !== navSeq) return new Promise(function () {}); return d; },
+      function (e) { if (seq !== navSeq) return new Promise(function () {}); throw e; });
+  }
   function api(action, params) {
+    var seq = navSeq;
+    return guard(seq, apiRaw(action, params));
+  }
+  function apiRaw(action, params) {
     var key = action + JSON.stringify(params || {});
     if (memo[key]) return Promise.resolve(memo[key]);
     var p;
@@ -977,6 +987,7 @@
 
   // ---------- เส้นทาง ----------
   function route() {
+    navSeq++;
     if (!V.el.hidden) closeViewer();
     if (!QB.hidden) closeQR();
     var r = parseHash();
