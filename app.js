@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.6.3'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.6.4'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -223,6 +223,13 @@
     loading();
     api('events').then(function (all) {
       // Sports Photography = หน้าแยกของตัวเอง · หน้าภาพกิจกรรมไม่รวมกีฬาและ Production Crew
+      if (params.org === 'bts') { // Production Crew = อัลบั้มเดียว: พาเข้าหน้ารูปเลย
+        var crew = all.filter(isBts)[0];
+        if (crew) { location.replace('#/event/' + encodeURIComponent(crew.id)); return; }
+        app.innerHTML = pageHead('KRU Event Production Crew', 'เบื้องหลังงานอีเวนต์ · แสง สี เสียง และมีเดีย', '#/') +
+          '<main class="wrap"><div class="state"><h2>ยังไม่มีภาพเบื้องหลังงานที่เผยแพร่</h2><p>เร็ว ๆ นี้</p></div></main>' + footer(true);
+        return;
+      }
       var sportMode = params.org === 'sport';
       var list = all.filter(function (e) { return sportMode ? isSport(e) : !isSport(e) && !isBts(e); });
       var years = [];
