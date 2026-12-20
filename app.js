@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.5.9'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.6.2'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -30,6 +30,8 @@
     room: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M7 19l2-4M17 19l-2-4M12 15v5"/></svg>',
     door: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h3v3H8z"/></svg>',
     ext: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
+    spot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M8 20l2-7M16 20l-2-7"/><rect x="7" y="4" width="10" height="9" rx="2"/><path d="M10 8.5h4"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 21h8M9 17h6"/></svg>',
     next: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
@@ -61,8 +63,17 @@
     if (DEMO) return demoImg(id, 1600);
     return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
   }
-  function isUni(e) { return (e.tags || []).some(function (t) { return t.indexOf('มหาวิทยาลัย') >= 0; }); }
-  function orgBadge(e) { return isUni(e) ? '<span class="tag uni">งานมหาวิทยาลัย</span>' : '<span class="tag fac">งานคณะ</span>'; }
+  var SPORT_TAG = 'Sports', BTS_TAG = 'KRU Event Production Crew';
+  function isSport(e) { return (e.tags || []).indexOf(SPORT_TAG) >= 0; }
+  function isBts(e) { return (e.tags || []).indexOf(BTS_TAG) >= 0; }
+  function sportType(e) { return (e.tags || []).filter(function (t) { return t !== SPORT_TAG && t !== BTS_TAG && t.indexOf('มหาวิทยาลัย') < 0; })[0] || ''; }
+  function isUni(e) { return !isSport(e) && !isBts(e) && (e.tags || []).some(function (t) { return t.indexOf('มหาวิทยาลัย') >= 0; }); }
+  function orgOf(e) { return isSport(e) ? 'sport' : isBts(e) ? 'bts' : isUni(e) ? 'uni' : 'fac'; }
+  function orgBadge(e) {
+    if (isSport(e)) return '<span class="tag sport">Sports' + (sportType(e) ? ' · ' + esc(sportType(e)) : '') + '</span>';
+    if (isBts(e)) return '<span class="tag bts">Production Crew</span>';
+    return isUni(e) ? '<span class="tag uni">งานมหาวิทยาลัย</span>' : '<span class="tag fac">งานคณะ</span>';
+  }
   function otherTags(e) { return (e.tags || []).filter(function (t) { return t.indexOf('มหาวิทยาลัย') < 0 && t !== 'งานคณะ'; }); }
   function folderUrl(id) { return 'https://drive.google.com/drive/folders/' + encodeURIComponent(id); }
   function toast(msg) {
@@ -147,9 +158,9 @@
       var PIN_TYPE = { event: 'กิจกรรม', album: 'อัลบั้ม', pkg: 'ผลิตภัณฑ์' };
       var pinned = (d.pinned || []).map(function (x) {
         var href = '#/' + x.type + '/' + encodeURIComponent(x.id);
-        var label = x.type === 'event' ? (x.uni ? 'งานมหาวิทยาลัย' : 'งานคณะ') : x.type === 'album' ? (ALBUM_SETS[x.set] || 'อัลบั้ม').replace(/ \(.*\)$/, '') : PIN_TYPE[x.type];
+        var label = x.type === 'event' ? (x.sport ? 'Sports' : x.bts ? 'Production Crew' : x.uni ? 'งานมหาวิทยาลัย' : 'งานคณะ') : x.type === 'album' ? (ALBUM_SETS[x.set] || 'อัลบั้ม').replace(/ \(.*\)$/, '') : PIN_TYPE[x.type];
         return '<a class="pin-card" href="' + href + '">' + (x.cover ? '<img src="' + esc(thumb(x.cover, 600)) + '" alt="" loading="lazy">' : '<span class="ph"></span>') +
-          '<span class="pin-body"><span class="type' + (x.type === 'event' ? (x.uni ? ' uni' : ' fac') : '') + '">' + esc(label) + '</span><b>' + esc(x.title) + '</b>' +
+          '<span class="pin-body"><span class="type' + (x.type === 'event' ? (x.sport ? ' sport' : x.bts ? ' bts' : x.uni ? ' uni' : ' fac') : '') + '">' + esc(label) + '</span><b>' + esc(x.title) + '</b>' +
           '<small>' + esc(thaiDate(x.date)) + (x.count ? ' · ' + x.count + ' รูป' : '') + '</small></span></a>';
       }).join('');
       app.innerHTML = (DEMO ? demoBar() : '') + '<div class="home">' +
@@ -163,11 +174,11 @@
             '<input type="search" name="q" placeholder="ค้นหางาน หรือแบนเนอร์" aria-label="ค้นหาทุกหมวด"></form>' +
           (pinned ? '<section class="pins" aria-label="งานปักหมุด"><div class="sec-title"><h2>📌 แนะนำ</h2></div><div class="pin-row">' + pinned + '</div></section>' : '') +
           '<nav class="tile-groups" aria-label="หมวดหลัก">' +
-            '<div class="tg"><h2 class="tg-title">ภาพกิจกรรม</h2><div class="tiles">' +
+            '<div class="tg tg-wide"><h2 class="tg-title">ภาพกิจกรรม</h2><div class="tiles">' +
               '<a class="tile main" href="#/events?org=fac">' + I.camera + '<span><b>ภาพกิจกรรมคณะ</b><small id="cnt-fac">คณะวิทยาการจัดการ</small></span></a>' +
               '<a class="tile uni" href="#/events?org=uni">' + I.camera + '<span><b>ภาพกิจกรรมมหาวิทยาลัย</b><small id="cnt-uni">มรภ.กาญจนบุรี</small></span></a>' +
             '</div></div>' +
-            '<div class="tg"><h2 class="tg-title">อาคารและสถานที่</h2><div class="tiles">' +
+            '<div class="tg tg-wide"><h2 class="tg-title">อาคารและสถานที่</h2><div class="tiles">' +
               '<a class="tile" href="#/albums/campus">' + I.drone + '<span><b>ภาพอาคารสถานที่</b><small>Drone Shot มหาวิทยาลัย</small></span></a>' +
               '<a class="tile" href="#/albums/rooms">' + I.room + '<span><b>ภาพห้องเรียน</b><small>ห้องเรียนและห้องปฏิบัติการ</small></span></a>' +
             '</div></div>' +
@@ -182,14 +193,21 @@
                 return '<a class="tile ext wide-req" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + I.door + '<span><b>' + esc(l.title) + '</b>' + (l.sub ? '<small>' + esc(l.sub) + '</small>' : '') + '</span>' + I.ext + '</a>';
               }).join('') +
             '</div>' +
+            '<div class="tg tg-wide"><h2 class="tg-title">กีฬาและเบื้องหลังงาน</h2><div class="tiles">' +
+              '<a class="tile sport" href="#/events?org=sport">' + I.trophy + '<span><b>Sports Photography</b><small id="cnt-sport">ภาพกีฬาและการแข่งขัน</small></span></a>' +
+              '<a class="tile bts" id="tile-bts" href="#/events?org=bts">' + I.spot + '<span><b>KRU Event Production Crew</b><small id="cnt-bts">เบื้องหลังงานอีเวนต์ · แสง สี เสียง และมีเดีย</small></span></a>' +
+            '</div></div>' +
           '</nav>' +
           '<section><div class="sec-title"><h2>อัปเดตล่าสุด</h2><a href="#/events">ดูกิจกรรมทั้งหมด</a></div>' +
             (latest ? '<div class="latest">' + latest + '</div>' : '<p class="d">ยังไม่มีรายการที่เผยแพร่</p>') + '</section>' +
         '</div>' + footer() + '</div>';
       api('events').then(function (list) {
-        var u = list.filter(isUni).length, f = list.length - u;
-        var a = document.getElementById('cnt-fac'), b = document.getElementById('cnt-uni');
-        if (a) a.textContent = f + ' งาน'; if (b) b.textContent = u + ' งาน';
+        var u = list.filter(isUni).length, sp = list.filter(isSport).length, bt = list.filter(isBts).length, f = list.length - u - sp - bt;
+        var btsEv = list.filter(isBts)[0], tb = document.getElementById('tile-bts'), dEl = document.getElementById('cnt-bts');
+        if (btsEv && tb) tb.setAttribute('href', '#/event/' + encodeURIComponent(btsEv.id)); // เข้าแท็บแล้วเจอรูปเลย
+        if (btsEv && dEl) dEl.textContent = 'เบื้องหลังงานอีเวนต์ · ' + btsEv.count + ' ภาพ';
+        var a = document.getElementById('cnt-fac'), b = document.getElementById('cnt-uni'), c = document.getElementById('cnt-sport');
+        if (a) a.textContent = f + ' งาน'; if (b) b.textContent = u + ' งาน'; if (c && sp) c.textContent = 'ภาพกีฬาและการแข่งขัน · ' + sp + ' งาน';
       }).catch(function () {});
       document.getElementById('home-search').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -206,29 +224,41 @@
       var years = [];
       list.forEach(function (e) { if (e.year && years.indexOf(e.year) < 0) years.push(e.year); });
       years.sort().reverse();
-      var state = { year: params.year || '', q: params.q || '', org: params.org || '' };
+      var state = { year: params.year || '', q: params.q || '', org: params.org || '', type: params.type || '' };
+      var types = [];
+      list.forEach(function (e) { var t = (isSport(e) || isBts(e)) && sportType(e); if (t && types.indexOf(t) < 0) types.push(t); });
+      types.sort();
       app.innerHTML = pageHead('ภาพกิจกรรม', 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
         '<label class="search">' + I.search + '<input type="search" id="ev-q" placeholder="ค้นหาชื่องาน เช่น ไหว้ครู" aria-label="ค้นหาชื่องาน" value="' + esc(state.q) + '"></label>') +
-        '<main class="wrap"><div class="chips" id="ev-org" style="padding-top:14px"></div><div class="chips" id="ev-years"></div><div class="list" id="ev-list"></div></main>' + footer(true);
+        '<main class="wrap"><div class="chips" id="ev-org" style="padding-top:14px"></div><div class="chips" id="ev-types"></div><div class="chips" id="ev-years"></div><div class="list" id="ev-list"></div></main>' + footer(true);
       function render() {
         document.getElementById('ev-years').innerHTML = [''].concat(years).map(function (y) {
           return '<button type="button" class="chip" data-y="' + esc(y) + '" aria-pressed="' + (state.year === y) + '">' + (y ? 'ปี ' + esc(y) : 'ทั้งหมด') + '</button>';
         }).join('');
         var h1 = document.querySelector('.page-head h1');
-        if (h1) h1.textContent = state.org === 'uni' ? 'ภาพกิจกรรมของมหาวิทยาลัย' : state.org === 'fac' ? 'ภาพกิจกรรมของคณะ' : 'ภาพกิจกรรมทั้งหมด';
-        document.getElementById('ev-org').innerHTML = [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni']].map(function (o) {
+        if (h1) h1.textContent = state.org === 'sport' ? 'Sports Photography' : state.org === 'bts' ? 'KRU Event Production Crew' : state.org === 'uni' ? 'ภาพกิจกรรมของมหาวิทยาลัย' : state.org === 'fac' ? 'ภาพกิจกรรมของคณะ' : 'ภาพกิจกรรมทั้งหมด';
+        var tlist = types.filter(function (t) { return list.some(function (e) { return orgOf(e) === state.org && sportType(e) === t; }); });
+        document.getElementById('ev-types').innerHTML = (state.org === 'sport' || state.org === 'bts') && tlist.length ? [''].concat(tlist).map(function (t) {
+          return '<button type="button" class="chip" data-t="' + esc(t) + '" aria-pressed="' + (state.type === t) + '">' + (t ? esc(t) : 'ทุกประเภท') + '</button>';
+        }).join('') : '';
+        document.getElementById('ev-org').innerHTML = [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni'], ['sport', 'Sports', ' sport'], ['bts', 'Production Crew', ' bts']].map(function (o) {
           return '<button type="button" class="chip org' + o[2] + '" data-o="' + o[0] + '" aria-pressed="' + (state.org === o[0]) + '">' + o[1] + '</button>';
         }).join('');
         var q = state.q.toLowerCase();
         var items = list.filter(function (e) {
-          var org = isUni(e) ? 'uni' : 'fac';
+          var org = orgOf(e);
           return (!state.year || e.year === state.year) && (!state.org || state.org === org) &&
+            ((state.org !== 'sport' && state.org !== 'bts') || !state.type || sportType(e) === state.type) &&
             (!q || (e.title + ' ' + e.tags.join(' ')).toLowerCase().indexOf(q) >= 0);
         });
         document.getElementById('ev-list').innerHTML = items.length ? items.map(eventCard).join('') :
           '<div class="state" style="grid-column:1/-1"><h2>ไม่พบงาน</h2><p>ลองเปลี่ยนคำค้นหรือปีการศึกษา</p></div>';
       }
       render();
+      document.getElementById('ev-types').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-t]'); if (!b) return;
+        state.type = b.getAttribute('data-t'); render();
+      });
       document.getElementById('ev-years').addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         state.year = b.getAttribute('data-y'); render();
@@ -261,7 +291,8 @@
       var all = [];
       cats.forEach(function (c) { c.key = c.key || c.name; c.photos.forEach(function (p) { all.push({ id: p.id, name: p.name, cat: c.key }); }); });
       var isPortrait = isAlb && (ev.set === 'staff' || ev.set === 'students');
-      var named = isPortrait || (isAlb && (ev.set === 'campus' || ev.set === 'rooms'));
+      var crew = !isAlb && isBts(ev);
+      var named = isPortrait || crew || (isAlb && (ev.set === 'campus' || ev.set === 'rooms'));
       function catLabel(c) { return c.date ? thaiDate(c.date) + (c.name ? ' · ' + c.name : '') : c.name; }
       function baseName(n) {
         var b = String(n || '').replace(/\.[^.]+$/, '');
@@ -282,7 +313,7 @@
           (cats.length > 1 ? '<div class="chips" id="ev-cats" style="margin-top:12px"></div>' : '') +
         '</div></header>' +
         '<main class="wrap"><div id="ev-face"></div>' +
-          (named ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (ev.set === 'students' ? 'ค้นหาชื่อ หรือรหัสนักศึกษา' : ev.set === 'staff' ? 'ค้นหาชื่อ หรือวันที่ถ่าย' : 'ค้นหาชื่ออาคาร สถานที่ หรือห้อง') + '" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
+          (named ? '<div class="alb-search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (crew ? 'ค้นหาชื่องาน หรือวันที่' : ev.set === 'students' ? 'ค้นหาชื่อ หรือรหัสนักศึกษา' : ev.set === 'staff' ? 'ค้นหาชื่อ หรือวันที่ถ่าย' : 'ค้นหาชื่ออาคาร สถานที่ หรือห้อง') + '" aria-label="ค้นหาชื่อไฟล์ในอัลบั้ม"></div>' : '') +
           (locked ? '<div class="lock-note">' + I.lock + '<span><b>ภาพตัวอย่าง</b> ขยายและดาวน์โหลดได้เฉพาะผู้ที่ได้รับลิงก์จากผู้ดูแล · <a href="#/getfile?album=' + encodeURIComponent(id) + '&title=' + encodeURIComponent(ev.title || '') + '">ขอรับไฟล์ภาพ</a></span></div>' : '') +
           '<div class="toolbar"' + (locked ? ' style="display:none"' : '') + '><span class="hint" id="ev-hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด</span>' +
           '<button type="button" class="btn outline sm" id="ev-sel">เลือกหลายรูป</button></div><div class="grid' + (locked ? ' locked' : '') + '" id="ev-grid"></div></main>' +
@@ -1027,6 +1058,9 @@
       { id: 'ev1', year: '2569', date: '2569-12-05', title: 'พิธีไหว้ครู ปีการศึกษา 2569', count: 24, tags: ['พิธีการ'], cover: 'p1' },
       { id: 'ev2', year: '2569', date: '2569-11-20', title: 'ปฐมนิเทศนักศึกษาใหม่ 2569', count: 18, tags: ['พิธีการ'], cover: 'p7' },
       { id: 'ev3', year: '2569', date: '2569-11-08', title: 'พิธีพระราชทานปริญญาบัตร มรภ.กาญจนบุรี', count: 12, tags: ['งานมหาวิทยาลัย'], cover: 'p3' },
+      { id: 'ev9', year: '2569', date: '2569-11-05', title: 'ฟุตบอลประเพณี MS Cup 2569', count: 40, tags: ['Sports', 'Football'], cover: 'p4' },
+      { id: 'ev10', year: '2569', date: '2569-10-20', title: 'KRU Mini Marathon', count: 60, tags: ['Sports', 'Running'], cover: 'p5' },
+      { id: 'ev11', year: '2569', date: '2569-11-20', title: 'KRU Event Production Crew', count: 6, tags: ['KRU Event Production Crew'], cover: 'p2' },
       { id: 'ev4', year: '2568', date: '2568-10-25', title: 'กีฬาสีคณะวิทยาการจัดการ', count: 30, tags: ['กีฬา'], cover: 'p5' }
     ];
     var pr = [
@@ -1084,6 +1118,8 @@
       var e = events.filter(function (x) { return x.id === params.id; })[0];
       if (!e) return { ok: false, error: 'not found' };
       var mk = function (prefix, n) { var a = []; for (var i = 1; i <= n; i++) a.push({ id: e.id + prefix + i, name: prefix + i + '.jpg' }); return a; };
+      if (isBts(e)) return { ok: true, data: { id: e.id, title: e.title, date: e.date, year: e.year, tags: e.tags, count: 6,
+        categories: [{ key: '_loose', name: 'รูปทั้งหมด', photos: ['2569-11-20_คอนเสิร์ตรับน้อง', '2569-11-20_คอนเสิร์ตรับน้อง (2)', '2569-11-08_พิธีพระราชทานปริญญาบัตร', '2569-10-12_งานเกษียณ', '2569-09-30_เวทีกีฬาสี', '2569-08-15_ไหว้ครู'].map(function (n, i) { return { id: e.id + 'c' + i, name: n + '.jpg' }; }) }] } };
       return { ok: true, data: { id: e.id, title: e.title, date: e.date, year: e.year, tags: e.tags, count: e.count,
         categories: [{ name: 'พิธีเปิด', photos: mk('a', 9) }, { name: 'กิจกรรม', photos: mk('b', 9) }, { name: 'ถ่ายรวม', photos: mk('c', 6) }] } };
     }

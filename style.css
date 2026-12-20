@@ -370,3 +370,14 @@ a.pt-card{display:block;text-decoration:none;color:inherit}
 .gf-album{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--tint);margin:4px 0 6px}
 .gf-album svg{width:22px;height:22px;stroke:var(--deep);fill:none;stroke-width:1.8;flex:none}
 .gf-album span{font-size:12.5px;color:var(--muted)}.gf-album b{display:block;font-size:15px;color:var(--ink)}
+/* v0.6 Sports Photography */
+.tile.sport{background:linear-gradient(135deg,#2B2140,#3A2A55);border-color:#E8833A}
+.tile.sport svg{color:#F4A259}
+.tag.sport,.pin-body .type.sport{background:#E8833A;color:#fff}
+.chip.org.sport[aria-pressed="true"]{background:#E8833A;border-color:#E8833A;color:#fff}
+.tile.bts{background:linear-gradient(135deg,#1B2438,#24324F);border-color:#4FB3D9}
+.tile.bts svg{color:#7FD1EE}
+.tag.bts,.pin-body .type.bts{background:#2D8DB5;color:#fff}
+.chip.org.bts[aria-pressed="true"]{background:#2D8DB5;border-color:#2D8DB5;color:#fff}
+.tiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:760px){.tile-groups .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
