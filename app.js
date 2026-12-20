@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.6.2'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.6.3'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -74,7 +74,8 @@
     if (isBts(e)) return '<span class="tag bts">Production Crew</span>';
     return isUni(e) ? '<span class="tag uni">งานมหาวิทยาลัย</span>' : '<span class="tag fac">งานคณะ</span>';
   }
-  function otherTags(e) { return (e.tags || []).filter(function (t) { return t.indexOf('มหาวิทยาลัย') < 0 && t !== 'งานคณะ'; }); }
+  function otherTags(e) { var hide = isSport(e) || isBts(e) ? [SPORT_TAG, BTS_TAG, sportType(e)] : []; return _otherTags(e).filter(function (t) { return hide.indexOf(t) < 0; }); }
+  function _otherTags(e) { return (e.tags || []).filter(function (t) { return t.indexOf('มหาวิทยาลัย') < 0 && t !== 'งานคณะ'; }); }
   function folderUrl(id) { return 'https://drive.google.com/drive/folders/' + encodeURIComponent(id); }
   function toast(msg) {
     var t = document.getElementById('toast');
@@ -220,7 +221,10 @@
   // ---------- รายการกิจกรรม ----------
   function viewEvents(params) {
     loading();
-    api('events').then(function (list) {
+    api('events').then(function (all) {
+      // Sports Photography = หน้าแยกของตัวเอง · หน้าภาพกิจกรรมไม่รวมกีฬาและ Production Crew
+      var sportMode = params.org === 'sport';
+      var list = all.filter(function (e) { return sportMode ? isSport(e) : !isSport(e) && !isBts(e); });
       var years = [];
       list.forEach(function (e) { if (e.year && years.indexOf(e.year) < 0) years.push(e.year); });
       years.sort().reverse();
@@ -228,8 +232,8 @@
       var types = [];
       list.forEach(function (e) { var t = (isSport(e) || isBts(e)) && sportType(e); if (t && types.indexOf(t) < 0) types.push(t); });
       types.sort();
-      app.innerHTML = pageHead('ภาพกิจกรรม', 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
-        '<label class="search">' + I.search + '<input type="search" id="ev-q" placeholder="ค้นหาชื่องาน เช่น ไหว้ครู" aria-label="ค้นหาชื่องาน" value="' + esc(state.q) + '"></label>') +
+      app.innerHTML = pageHead(sportMode ? 'Sports Photography' : 'ภาพกิจกรรม', sportMode ? 'ภาพกีฬาและการแข่งขัน เลือกประเภทกีฬาหรือปี' : 'ค้นจากชื่องานหรือปีการศึกษา', '#/',
+        '<label class="search">' + I.search + '<input type="search" id="ev-q" placeholder="' + (sportMode ? 'ค้นหาชื่องาน เช่น ฟุตบอล' : 'ค้นหาชื่องาน เช่น ไหว้ครู') + '" aria-label="ค้นหาชื่องาน" value="' + esc(state.q) + '"></label>') +
         '<main class="wrap"><div class="chips" id="ev-org" style="padding-top:14px"></div><div class="chips" id="ev-types"></div><div class="chips" id="ev-years"></div><div class="list" id="ev-list"></div></main>' + footer(true);
       function render() {
         document.getElementById('ev-years').innerHTML = [''].concat(years).map(function (y) {
@@ -241,7 +245,7 @@
         document.getElementById('ev-types').innerHTML = (state.org === 'sport' || state.org === 'bts') && tlist.length ? [''].concat(tlist).map(function (t) {
           return '<button type="button" class="chip" data-t="' + esc(t) + '" aria-pressed="' + (state.type === t) + '">' + (t ? esc(t) : 'ทุกประเภท') + '</button>';
         }).join('') : '';
-        document.getElementById('ev-org').innerHTML = [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni'], ['sport', 'Sports', ' sport'], ['bts', 'Production Crew', ' bts']].map(function (o) {
+        document.getElementById('ev-org').innerHTML = sportMode ? '' : [['', 'ทั้งหมด', ''], ['fac', 'งานคณะ', ' fac'], ['uni', 'งานมหาวิทยาลัย', ' uni']].map(function (o) {
           return '<button type="button" class="chip org' + o[2] + '" data-o="' + o[0] + '" aria-pressed="' + (state.org === o[0]) + '">' + o[1] + '</button>';
         }).join('');
         var q = state.q.toLowerCase();
@@ -252,7 +256,7 @@
             (!q || (e.title + ' ' + e.tags.join(' ')).toLowerCase().indexOf(q) >= 0);
         });
         document.getElementById('ev-list').innerHTML = items.length ? items.map(eventCard).join('') :
-          '<div class="state" style="grid-column:1/-1"><h2>ไม่พบงาน</h2><p>ลองเปลี่ยนคำค้นหรือปีการศึกษา</p></div>';
+          '<div class="state" style="grid-column:1/-1"><h2>' + (sportMode && !list.length ? 'ยังไม่มีภาพกีฬาที่เผยแพร่' : 'ไม่พบงาน') + '</h2><p>' + (sportMode && !list.length ? 'เร็ว ๆ นี้' : 'ลองเปลี่ยนคำค้นหรือปีการศึกษา') + '</p></div>';
       }
       render();
       document.getElementById('ev-types').addEventListener('click', function (e) {
