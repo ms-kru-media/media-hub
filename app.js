@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.6.7'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.6.8'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -31,6 +31,7 @@
     door: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h3v3H8z"/></svg>',
     ext: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
     spot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M8 20l2-7M16 20l-2-7"/><rect x="7" y="4" width="10" height="9" rx="2"/><path d="M10 8.5h4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M12 7v6M9.5 10.5L12 13l2.5-2.5"/></svg>',
     trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 21h8M9 17h6"/></svg>',
     next: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
@@ -133,9 +134,45 @@
       '</p><p>ลองรีเฟรชหน้าอีกครั้ง หรือตรวจลิงก์ API_URL ในไฟล์ config.js</p><p><a class="btn primary" href="#/">กลับหน้าแรก</a></p></div>';
   }
   function demoBar() { return '<div class="demo-bar">โหมดตัวอย่าง: ยังไม่ได้เชื่อม Google Drive (ตั้งค่า API_URL ใน config.js)</div>'; }
+  // ---------- ติดตั้งเป็นแอป ----------
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; var b = document.getElementById('inst-btn'); if (b) b.style.display = ''; });
+  function isStandalone() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  function osKind() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && 'ontouchend' in document)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'desktop'; }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
+
+  function viewInstall() {
+    var os = osKind(), site = location.origin + location.pathname;
+    var steps = {
+      ios: ['เปิดหน้านี้ด้วย <b>Safari</b> (ถ้าเปิดจาก LINE หรือ Facebook ให้กด ⋯ แล้วเลือก เปิดใน Safari)', 'กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่างจอ', 'เลื่อนลงแล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b>', 'กด <b>เพิ่ม</b> มุมขวาบน · ไอคอน Media Hub จะอยู่บนหน้าจอโฮม'],
+      android: ['เปิดหน้านี้ด้วย <b>Chrome</b> (ถ้าเปิดจาก LINE หรือ Facebook ให้กด ⋮ แล้วเลือก เปิดในเบราว์เซอร์)', 'กดปุ่ม <b>ติดตั้งแอป</b> ด้านบน หรือกด <b>⋮</b> มุมขวาบน', 'เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>', 'กด <b>ติดตั้ง</b> · ไอคอน Media Hub จะอยู่ในหน้าจอหลัก'],
+      desktop: ['เปิดหน้านี้ด้วย <b>Chrome</b> หรือ <b>Edge</b>', 'กดไอคอน <b>ติดตั้ง</b> (จอมีลูกศร) ท้ายช่องที่อยู่เว็บ หรือปุ่ม ติดตั้งแอป ด้านบน', 'กด <b>ติดตั้ง</b> · Media Hub จะเปิดเป็นหน้าต่างแอปแยก']
+    };
+    var names = { ios: 'iPhone / iPad', android: 'Android', desktop: 'คอมพิวเตอร์' };
+    function block(k, open) {
+      return '<details class="inst-os"' + (open ? ' open' : '') + '><summary>' + names[k] + (k === os ? ' <span class="tag fac">เครื่องนี้</span>' : '') + '</summary><ol>' +
+        steps[k].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol></details>';
+    }
+    app.innerHTML = pageHead('ติดตั้ง Media Hub เป็นแอป', 'มีไอคอนบนหน้าจอ เปิดได้ในแตะเดียว ไม่ต้องโหลดจาก App Store', '#/') +
+      '<main class="wrap inst">' +
+      (isStandalone() ? '<div class="lock-note">ติดตั้งแล้ว · คุณกำลังใช้ Media Hub แบบแอปอยู่</div>' : '') +
+      '<div class="inst-card"><img src="assets/bd-icon-192.png" alt="" width="96" height="96"><div><b>Media Hub</b><small>by Birddrum · ภาพกิจกรรม ภาพบุคคล และสื่อประชาสัมพันธ์</small>' +
+      '<button type="button" class="btn primary" id="inst-btn"' + (installEvt ? '' : ' style="display:none"') + '>ติดตั้งแอป</button></div></div>' +
+      '<h2 class="tg-title">วิธีติดตั้ง</h2>' + block(os, true) + ['ios', 'android', 'desktop'].filter(function (k) { return k !== os; }).map(function (k) { return block(k, false); }).join('') +
+      '<h2 class="tg-title">ส่งต่อให้คนอื่น</h2><div class="inst-share"><div class="inst-qr">' + (window.QR ? window.QR.svg(site + '#/install') : '') + '</div>' +
+      '<p>ให้สแกน QR นี้ หรือส่งลิงก์<br><code>' + esc(site + '#/install') + '</code></p></div>' +
+      '<p class="inst-note">เป็นแอปแบบเว็บ ใช้งานต้องต่ออินเทอร์เน็ต · ลบได้เหมือนแอปทั่วไป</p></main>' + footer(true);
+    var b = document.getElementById('inst-btn');
+    if (b) b.addEventListener('click', function () {
+      if (!installEvt) return; installEvt.prompt();
+      installEvt.userChoice.then(function () { installEvt = null; b.style.display = 'none'; });
+    });
+  }
+
   function footer(light) {
     return '<footer class="foot' + (light ? ' light' : '') + '"><img class="foot-logo" src="assets/' + (light ? 'bd-logo-deep.png' : 'bd-logo-white.png') + '" alt="Birddrum Photography">' +
-      esc(BRAND.credit) + '<br>' + esc(BRAND.name + ' ' + BRAND.by) + ' v' + esc(C.VERSION || '') + '</footer>';
+      esc(BRAND.credit) + '<br>' + esc(BRAND.name + ' ' + BRAND.by) + ' v' + esc(C.VERSION || '') +
+      (isStandalone() ? '' : '<br><a class="foot-inst" href="#/install">ติดตั้งเป็นแอปบนมือถือ</a>') + '</footer>';
   }
   function pageHead(title, sub, backHref, extra) {
     return (DEMO ? demoBar() : '') + '<header class="page-head"><div class="wrap"><div class="row">' +
@@ -194,6 +231,7 @@
               (d.links || DEFAULT_LINKS).map(function (l) {
                 return '<a class="tile ext wide-req" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + I.door + '<span><b>' + esc(l.title) + '</b>' + (l.sub ? '<small>' + esc(l.sub) + '</small>' : '') + '</span>' + I.ext + '</a>';
               }).join('') +
+              (isStandalone() ? '' : '<a class="tile inst wide-req" href="#/install">' + I.phone + '<span><b>ติดตั้ง Media Hub เป็นแอป</b><small>มีไอคอนบนหน้าจอมือถือ เปิดได้ในแตะเดียว</small></span>' + I.next + '</a>') +
             '</div>' +
             '<div class="tg tg-wide"><h2 class="tg-title">กีฬาและเบื้องหลังงาน</h2><div class="tiles">' +
               '<a class="tile sport" href="#/events?org=sport">' + I.trophy + '<span><b>Sports Photography</b><small id="cnt-sport">ภาพกีฬาและการแข่งขัน</small></span></a>' +
@@ -1049,6 +1087,7 @@
     else if (p[0] === 'portraits') viewPortraits(r.params);
     else if (p[0] === 'request') viewRequest(r.params);
     else if (p[0] === 'getfile') viewGetFile(r.params);
+    else if (p[0] === 'install') viewInstall();
     else if (p[0] === 'face' && p[1]) viewFace(p[1]);
     else if (p[0] === 'admin' && p[1] === 'face') viewFaceAdmin();
     else viewHome();

@@ -383,3 +383,16 @@ a.pt-card{display:block;text-decoration:none;color:inherit}
 @media (min-width:760px){.tile-groups .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .latest .type.sport{background:#E8833A;color:#fff}
 .latest .type.bts{background:#2D8DB5;color:#fff}
+/* v0.6.8 ติดตั้งเป็นแอป */
+.tile.inst{border-style:dashed}
+.foot-inst{color:inherit;text-decoration:underline;opacity:.85}
+.inst{padding-top:16px;padding-bottom:30px;max-width:720px}
+.inst-card{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #E2DEEA;border-radius:18px;padding:16px;margin-bottom:8px}
+.inst-card img{border-radius:22px;flex:none}
+.inst-card b{display:block;font-size:20px}.inst-card small{display:block;color:#6B6478;margin:2px 0 10px}
+.inst-os{background:#fff;border:1px solid #E2DEEA;border-radius:14px;padding:12px 16px;margin:8px 0}
+.inst-os summary{font-weight:600;cursor:pointer}.inst-os ol{margin:10px 0 2px;padding-left:22px;line-height:1.7}
+.inst-share{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #E2DEEA;border-radius:14px;padding:14px}
+.inst-qr{width:130px;flex:none;aspect-ratio:1}.inst-qr svg{width:100%;height:100%;display:block;stroke:none;stroke-width:0}
+.inst-share code{word-break:break-all;font-size:12px}
+.inst-note{color:#6B6478;font-size:13px;margin-top:14px}
