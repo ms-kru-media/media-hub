@@ -381,3 +381,5 @@ a.pt-card{display:block;text-decoration:none;color:inherit}
 .chip.org.bts[aria-pressed="true"]{background:#2D8DB5;border-color:#2D8DB5;color:#fff}
 .tiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:760px){.tile-groups .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.latest .type.sport{background:#E8833A;color:#fff}
+.latest .type.bts{background:#2D8DB5;color:#fff}

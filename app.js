@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.6.6'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.6.7'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -151,9 +151,10 @@
       var heroStyle = f && f.cover ? ' style="background-image:url(\'' + esc(thumb(f.cover, 1600)) + '\')"' : '';
       var latest = (d.latest || []).map(function (x) {
         var href = x.type === 'event' ? '#/event/' + encodeURIComponent(x.id) : '#/pr?tab=' + encodeURIComponent(x.cat || '');
-        var type = x.type === 'event' ? (x.uni ? 'งานมหาวิทยาลัย' : 'งานคณะ') : (x.cat || 'สื่อประชาสัมพันธ์');
+        var org = x.type === 'event' ? (x.tags ? orgOf(x) : x.uni ? 'uni' : 'fac') : '';
+        var type = x.type === 'event' ? ({ sport: 'Sports' + (x.tags && sportType(x) ? ' · ' + sportType(x) : ''), bts: 'Production Crew', uni: 'งานมหาวิทยาลัย', fac: 'งานคณะ' })[org] : (x.cat || 'สื่อประชาสัมพันธ์');
         var img = x.cover ? '<img src="' + esc(thumb(x.cover, 200)) + '" alt="" loading="lazy">' : '<span class="ph"></span>';
-        return '<a href="' + href + '">' + img + '<span><span class="type' + (x.type === 'event' ? (x.uni ? ' uni' : ' fac') : '') + '">' + esc(type) + '</span><span class="t">' + esc(x.title) +
+        return '<a href="' + href + '">' + img + '<span><span class="type' + (org ? ' ' + org : '') + '">' + esc(type) + '</span><span class="t">' + esc(x.title) +
           '</span><span class="d">' + esc(thaiDate(x.date)) + '</span></span></a>';
       }).join('');
       var PIN_TYPE = { event: 'กิจกรรม', album: 'อัลบั้ม', pkg: 'ผลิตภัณฑ์' };
@@ -1135,7 +1136,7 @@
         categories: [{ name: 'พิธีเปิด', photos: mk('a', 9) }, { name: 'กิจกรรม', photos: mk('b', 9) }, { name: 'ถ่ายรวม', photos: mk('c', 6) }] } };
     }
     if (action === 'home') {
-      var latest = events.slice(0, 3).map(function (x) { return { type: 'event', id: x.id, title: x.title, date: x.date, cover: x.cover, uni: isUni(x) }; })
+      var latest = events.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 6).map(function (x) { return { type: 'event', id: x.id, title: x.title, date: x.date, cover: x.cover, tags: x.tags, uni: isUni(x) }; })
         .concat(pr.map(function (x) { return { type: 'pr', id: x.id, title: x.title, date: x.date, cat: x.cat, cover: x.id }; }));
       latest.sort(function (a, b) { return b.date.localeCompare(a.date); });
       var pinnedDemo = [{ type: 'event', id: events[1].id, title: events[1].title, date: events[1].date, count: 24, cover: events[1].cover, uni: isUni(events[1]) },
