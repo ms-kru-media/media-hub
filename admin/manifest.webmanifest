@@ -1,0 +1,17 @@
+{
+  "name": "ส่งลิงก์ภาพ · Media Hub",
+  "short_name": "ส่งลิงก์ภาพ",
+  "description": "สำหรับผู้ดูแล Media Hub by Birddrum: ค้นหาและส่งลิงก์ภาพให้เจ้าของ",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#211A31",
+  "theme_color": "#211A31",
+  "lang": "th",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
