@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.6.8'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.8'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -455,6 +455,33 @@
       document.getElementById('ev-share').addEventListener('click', function () { shareLink(ev.title); });
       document.getElementById('ev-qr').addEventListener('click', function () { openQR(ev.title, ev.date ? thaiDate(ev.date) : ''); });
     }).catch(failed);
+  }
+
+  // ---------- ลิงก์เลือกรูป #/s/รหัส (ผู้ดูแลส่งเฉพาะบางรูป มีวันหมดอายุ) ----------
+  function viewShare(code) {
+    loading();
+    api('share', { c: code }).then(function (sh) {
+      var list = sh.photos || [];
+      var exp = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(sh.expires || '');
+      var expTxt = exp ? thaiDate((+exp[1] < 2400 ? +exp[1] + 543 : +exp[1]) + '-' + exp[2] + '-' + exp[3]) + ' เวลา ' + exp[4] + ' น.' : '';
+      app.innerHTML = (DEMO ? demoBar() : '') +
+        '<header class="ev-head"><div class="wrap"><div class="tags" style="margin:10px 0 4px"><span class="tag">' + I.lock + ' ลิงก์ส่วนตัว</span></div>' +
+        '<h1>' + esc(sh.title) + '</h1><div class="meta"><span>' + list.length + ' รูป</span>' + (expTxt ? '<span>ใช้ได้ถึง ' + esc(expTxt) + '</span>' : '') + '</div></div></header>' +
+        '<main class="wrap"><div class="toolbar"><span class="hint">แตะรูปเพื่อดูขนาดเต็มและดาวน์โหลด · ลิงก์นี้ส่งถึงคุณโดยเฉพาะ</span></div>' +
+        '<div class="grid" id="sh-grid">' + list.map(function (p, i) {
+          return '<button type="button" data-i="' + i + '" aria-label="เปิดรูปที่ ' + (i + 1) + '"><img src="' + esc(thumb(p.id, 400)) + '" alt="" loading="lazy"></button>';
+        }).join('') + '</div></main>' +
+        '<div class="dock"><div class="wrap"><button type="button" class="btn gold" id="sh-all">' + I.down + ' ดาวน์โหลดทั้งหมด ' + list.length + ' รูป</button></div></div>' + footer(true);
+      document.getElementById('sh-grid').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-i]'); if (!b) return;
+        openViewer(list.map(function (p) { return { id: p.id, caption: sh.title }; }), Number(b.getAttribute('data-i')));
+      });
+      document.getElementById('sh-all').addEventListener('click', function () { downloadMany(list.map(function (p) { return p.id; })); });
+    }).catch(function (err) {
+      app.innerHTML = '<div class="wrap state">' + I.lock + '<h2>' + esc(err.message || 'เปิดลิงก์ไม่ได้') + '</h2>' +
+        '<p>ลิงก์เลือกรูปมีอายุจำกัด ถ้ายังต้องการภาพ ติดต่อผู้ส่งเพื่อขอลิงก์ใหม่<br>หรือกด "ขอรับไฟล์ภาพ" ในหน้าเว็บ</p>' +
+        '<p><a class="btn primary" href="#/">ไปหน้าแรก Media Hub</a></p></div>' + footer(true);
+    });
   }
 
   // ---------- ค้นหาด้วยใบหน้า ----------
@@ -1088,6 +1115,7 @@
     else if (p[0] === 'request') viewRequest(r.params);
     else if (p[0] === 'getfile') viewGetFile(r.params);
     else if (p[0] === 'install') viewInstall();
+    else if (p[0] === 's' && p[1]) viewShare(p[1]);
     else if (p[0] === 'face' && p[1]) viewFace(p[1]);
     else if (p[0] === 'admin' && p[1] === 'face') viewFaceAdmin();
     else viewHome();
@@ -1105,6 +1133,10 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   function demoApi(action, params) {
+    if (action === 'share') {
+      if (params.c === 'EXPIRED1') return { ok: false, error: 'ลิงก์นี้หมดอายุแล้ว' };
+      return { ok: true, data: { title: 'ผศ.ดร.นัสทยา ชุ่มบุญชู', count: 3, expires: '2027-01-02 15:30', photos: [{ id: 'p1', name: 'a.jpg' }, { id: 'p2', name: 'b.jpg' }, { id: 'p3', name: 'c.jpg' }] } };
+    }
     var events = [
       { id: 'ev1', year: '2569', date: '2569-12-05', title: 'พิธีไหว้ครู ปีการศึกษา 2569', count: 24, tags: ['พิธีการ'], cover: 'p1' },
       { id: 'ev2', year: '2569', date: '2569-11-20', title: 'ปฐมนิเทศนักศึกษาใหม่ 2569', count: 18, tags: ['พิธีการ'], cover: 'p7' },

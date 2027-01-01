@@ -8,12 +8,14 @@
   var SITE = location.origin + location.pathname.replace(/admin\/?(index\.html)?$/, '');
   var app = document.getElementById('app');
   var KEY_STORE = 'mh_admin_key';
-  var state = { key: '', tab: 'links', q: '', group: '', links: null, reqs: null, pkgLinks: {} };
+  var state = { key: '', tab: 'links', q: '', group: '', links: null, reqs: null, shares: null, pkgLinks: {}, hours: 24 };
+  var HOURS = [[1, '1 ชม.'], [24, '24 ชม.'], [72, '3 วัน'], [168, '7 วัน']];
+  function expTh(s) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s || ''); return m ? thDate(m[1] + '-' + m[2] + '-' + m[3]) + ' ' + m[4] + ' น.' : ''; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function thumb(id) { return id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w240' : ''; }
   var TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  function thDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[3]) + ' ' + TH_MONTH[+m[2] - 1] + ' ' + m[1] : ''; }
+  function thDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[3]) + ' ' + TH_MONTH[+m[2] - 1] + ' ' + (+m[1] < 2400 ? +m[1] + 543 : +m[1]) : ''; }
   function getKey() { try { return localStorage.getItem(KEY_STORE) || sessionStorage.getItem(KEY_STORE) || ''; } catch (e) { return state.key; } }
   function setKey(k, remember) {
     state.key = k;
@@ -26,6 +28,8 @@
     share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg>',
     copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>',
     qr: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2M18 14h2M14 18h2v2M18 18v2h2"/></svg>',
+    pick: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M14 17l2 2 4-4"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>'
   };
 
@@ -66,7 +70,7 @@
       try { document.execCommand('copy') ? res() : rej(); } catch (e) { rej(e); } finally { ta.remove(); }
     });
   }
-  function shareMsg(it, url) { return 'ภาพของคุณ: ' + it.title + '\n' + url + '\n— Media Hub by Birddrum'; }
+  function shareMsg(it, url) { return 'ภาพของคุณ: ' + it.title + (it.count && it.expires ? ' (' + it.count + ' รูป)' : '') + '\n' + url + (it.expires ? '\nลิงก์ใช้ได้ถึง ' + expTh(it.expires) : '') + '\n— Media Hub by Birddrum'; }
   function shareLink(it, url) {
     if (navigator.share) {
       return navigator.share({ title: it.title, text: 'ภาพของคุณ: ' + it.title + ' — Media Hub by Birddrum', url: url })
@@ -103,7 +107,8 @@
     var pend = state.reqs ? state.reqs.filter(function (r) { return r.type === 'ขอรับไฟล์ภาพ'; }).length : 0;
     app.innerHTML = '<div class="top"><h1><img src="icon-192.png" alt="">ส่งลิงก์ภาพ<small>Media Hub</small></h1>' +
       '<div class="tabs"><button type="button" class="tab" data-t="links" aria-pressed="' + (state.tab === 'links') + '">ส่งลิงก์</button>' +
-      '<button type="button" class="tab" data-t="reqs" aria-pressed="' + (state.tab === 'reqs') + '">คำขอที่รอ' + (pend ? '<span class="n">' + pend + '</span>' : '') + '</button></div>' +
+      '<button type="button" class="tab" data-t="reqs" aria-pressed="' + (state.tab === 'reqs') + '">คำขอที่รอ' + (pend ? '<span class="n">' + pend + '</span>' : '') + '</button>' +
+      '<button type="button" class="tab" data-t="shares" aria-pressed="' + (state.tab === 'shares') + '">ลิงก์เลือกรูป</button></div>' +
       (state.tab === 'links' ? '<label class="search">' + I.search + '<input id="q" type="search" placeholder="ค้นหาชื่อ สาขา หรือผลิตภัณฑ์" value="' + esc(state.q) + '"></label><div class="chips" id="chips"></div>' : '') +
       '</div><main id="list"><div class="load">กำลังโหลด…</div></main>';
     app.querySelectorAll('.tab').forEach(function (b) {
@@ -112,7 +117,8 @@
     if (state.tab === 'links') {
       document.getElementById('q').addEventListener('input', function (e) { state.q = e.target.value; renderLinks(); });
       loadLinks();
-    } else loadReqs();
+    } else if (state.tab === 'shares') loadShares();
+    else loadReqs();
     if (!state.reqs) post('reqs').then(function (j) { state.reqs = j.data; if (state.tab === 'links') updateBadge(); }).catch(function () {});
   }
   function updateBadge() {
@@ -146,12 +152,14 @@
         (x.private ? '<span class="lock">ลิงก์ส่วนตัว</span>' : '') + '</div>' +
         '<div class="acts"><button type="button" class="btn main" data-a="share">' + I.share + 'แชร์</button>' +
         '<button type="button" class="btn" data-a="copy" aria-label="คัดลอก">' + I.copy + '</button>' +
-        '<button type="button" class="btn" data-a="qr" aria-label="QR">' + I.qr + '</button></div></div></div>';
+        '<button type="button" class="btn" data-a="qr" aria-label="QR">' + I.qr + '</button>' +
+        '<button type="button" class="btn" data-a="pick" aria-label="เลือกบางรูป">' + I.pick + 'เลือก</button></div></div></div>';
     }).join('') + (items.length > 200 ? '<div class="empty">แสดง 200 รายการแรก พิมพ์ค้นหาเพื่อหาคนที่ต้องการ</div>' : '');
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.item [data-a]'); if (!b) return;
     var it = state.links[+b.closest('.item').getAttribute('data-i')], a = b.getAttribute('data-a');
+    if (a === 'pick') return viewPick(it);
     withLink(it, b).then(function (url) {
       if (a === 'share') return shareLink(it, url);
       if (a === 'copy') return copyLink(it, url);
@@ -197,6 +205,95 @@
     });
   }
 
+  // ---------- เลือกบางรูป → สร้างลิงก์มีวันหมดอายุ ----------
+  function viewPick(it) {
+    var picked = {}, photos = [];
+    app.innerHTML = '<div class="top"><h1><button type="button" class="btn" id="pk-back" aria-label="ย้อนกลับ" style="padding:0 8px">' + I.back + '</button>' +
+      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.title) + '</span></h1>' +
+      '<div class="pk-bar"><span id="pk-n">แตะรูปเพื่อเลือก (สูงสุด 50 รูป)</span><button type="button" class="chip" id="pk-all">เลือกทั้งหมด</button></div></div>' +
+      '<main><div class="pk-grid" id="pk-grid"><div class="load">กำลังโหลดรูป…</div></div></main>' +
+      '<div class="pk-dock"><div class="pk-h">อายุลิงก์ ' + HOURS.map(function (h) { return '<button type="button" class="chip" data-h="' + h[0] + '" aria-pressed="' + (state.hours === h[0]) + '">' + h[1] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="btn main wide" id="pk-go" disabled>สร้างลิงก์</button></div>';
+    window.scrollTo(0, 0);
+    function count() { return Object.keys(picked).length; }
+    function upd() {
+      var n = count();
+      document.getElementById('pk-n').textContent = n ? 'เลือกแล้ว ' + n + ' รูป' : 'แตะรูปเพื่อเลือก (สูงสุด 50 รูป)';
+      var go = document.getElementById('pk-go'); go.disabled = !n; go.textContent = n ? 'สร้างลิงก์ ' + n + ' รูป' : 'สร้างลิงก์';
+      document.getElementById('pk-all').textContent = n && n >= Math.min(photos.length, 50) ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด';
+    }
+    document.getElementById('pk-back').addEventListener('click', function () { viewMain(); });
+    app.querySelectorAll('[data-h]').forEach(function (b) {
+      b.addEventListener('click', function () { state.hours = +b.getAttribute('data-h'); app.querySelectorAll('[data-h]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); });
+    });
+    post('photos', { kind: it.kind, id: it.id }).then(function (j) {
+      photos = j.data.photos || [];
+      var g = document.getElementById('pk-grid');
+      if (!photos.length) { g.innerHTML = '<div class="empty">อัลบั้มนี้ยังไม่มีรูป</div>'; return; }
+      g.innerHTML = photos.map(function (p, i) {
+        return '<button type="button" class="pk" data-i="' + i + '" aria-pressed="false">' + (DEMO ? '' : '<img loading="lazy" src="' + thumb(p.id) + '" alt="">') + '<i></i></button>';
+      }).join('');
+      g.addEventListener('click', function (e) {
+        var b = e.target.closest('.pk'); if (!b) return;
+        var id = photos[+b.getAttribute('data-i')].id;
+        if (picked[id]) delete picked[id]; else if (count() < 50) picked[id] = 1; else return toast('เลือกได้สูงสุด 50 รูป');
+        b.setAttribute('aria-pressed', !!picked[id]); upd();
+      });
+      document.getElementById('pk-all').addEventListener('click', function () {
+        var all = count() >= Math.min(photos.length, 50);
+        picked = {}; if (!all) photos.slice(0, 50).forEach(function (p) { picked[p.id] = 1; });
+        g.querySelectorAll('.pk').forEach(function (b) { b.setAttribute('aria-pressed', !!picked[photos[+b.getAttribute('data-i')].id]); });
+        upd();
+      });
+    }).catch(function (e) { if (e.message !== 'auth') document.getElementById('pk-grid').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+    document.getElementById('pk-go').addEventListener('click', function () {
+      var go = this; go.disabled = true; go.textContent = 'กำลังสร้างลิงก์…';
+      var ids = photos.filter(function (p) { return picked[p.id]; }).map(function (p) { return p.id; });
+      post('mkshare', { kind: it.kind, id: it.id, ids: ids, hours: state.hours }).then(function (j) {
+        state.shares = null; viewMade(j);
+      }).catch(function (e) { if (e.message !== 'auth') { go.disabled = false; upd(); toast(e.message); } });
+    });
+  }
+  function viewMade(j) {
+    var it = { title: j.title, count: j.count, expires: j.expires };
+    app.innerHTML = '<div class="login"><img src="icon-192.png" alt=""><h1>สร้างลิงก์แล้ว</h1>' +
+      '<p>' + esc(j.title) + ' · ' + j.count + ' รูป<br>ใช้ได้ถึง <b style="color:#fff">' + esc(expTh(j.expires)) + '</b></p>' +
+      '<div class="acts" style="flex-direction:column"><button type="button" class="btn main wide" id="m-share">' + I.share + 'แชร์ (LINE)</button>' +
+      '<div class="acts"><button type="button" class="btn" style="flex:1" id="m-copy">' + I.copy + 'คัดลอก</button><button type="button" class="btn" style="flex:1" id="m-qr">' + I.qr + 'QR</button></div>' +
+      '<button type="button" class="btn wide" id="m-done">เสร็จ</button></div>' +
+      '<div class="foot">คนที่ได้ลิงก์จะเห็นเฉพาะรูปที่เลือก · ยกเลิกได้ที่แท็บ "ลิงก์เลือกรูป"</div></div>';
+    document.getElementById('m-share').addEventListener('click', function () { shareLink(it, j.url); });
+    document.getElementById('m-copy').addEventListener('click', function () { copyLink(it, j.url); });
+    document.getElementById('m-qr').addEventListener('click', function () { showQR(j.title, j.url); });
+    document.getElementById('m-done').addEventListener('click', function () { state.tab = 'shares'; viewMain(); });
+  }
+  function loadShares() {
+    post('shares').then(function (j) { state.shares = j.data; renderShares(); })
+      .catch(function (e) { if (e.message !== 'auth') document.getElementById('list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  }
+  function renderShares() {
+    var list = document.getElementById('list'); if (!list) return;
+    if (!state.shares.length) { list.innerHTML = '<div class="empty">ยังไม่มีลิงก์เลือกรูปที่ใช้งานอยู่<br><small>ไปที่แท็บ ส่งลิงก์ → กด "เลือกรูป" ในอัลบั้มที่ต้องการ</small></div>'; return; }
+    list.innerHTML = state.shares.map(function (x, i) {
+      return '<div class="req"><div class="h"><span>' + esc(x.code) + '</span><span class="st">ใช้ได้ถึง ' + esc(expTh(x.expires)) + '</span></div><b>' + esc(x.title) + '</b>' +
+        '<div class="note">' + x.count + ' รูป</div><div class="acts"><button type="button" class="btn main" data-s="share" data-k="' + i + '">' + I.share + 'แชร์</button>' +
+        '<button type="button" class="btn" data-s="copy" data-k="' + i + '" aria-label="คัดลอก">' + I.copy + '</button><button type="button" class="btn" data-s="qr" data-k="' + i + '" aria-label="QR">' + I.qr + '</button>' +
+        '<button type="button" class="btn" data-s="cancel" data-k="' + i + '">ยกเลิกลิงก์</button></div></div>';
+    }).join('');
+    list.querySelectorAll('[data-s]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var x = state.shares[+b.getAttribute('data-k')], a = b.getAttribute('data-s'), it = { title: x.title, count: x.count, expires: x.expires };
+        if (a === 'share') return shareLink(it, x.url);
+        if (a === 'copy') return copyLink(it, x.url);
+        if (a === 'qr') return showQR(x.title, x.url);
+        if (!confirm('ยกเลิกลิงก์ของ "' + x.title + '"?\nคนที่ได้ลิงก์ไปแล้วจะเปิดไม่ได้ทันที')) return;
+        b.disabled = true;
+        post('unshare', { code: x.code }).then(function () { state.shares = state.shares.filter(function (y) { return y.code !== x.code; }); renderShares(); toast('ยกเลิกลิงก์แล้ว'); })
+          .catch(function (e) { b.disabled = false; if (e.message !== 'auth') toast(e.message); });
+      });
+    });
+  }
+
   // ---------- โหมดตัวอย่าง (ไม่มี config) ----------
   function demo(op, x) {
     var d = {
@@ -211,7 +308,11 @@
         { code: 'REQ-270101-AB12C', sent: '2027-01-01 09:12', type: 'ขอรับไฟล์ภาพ', name: 'อ.ตัวอย่าง', unit: 'สาขาการจัดการ', hasEmail: true, need: '2027-01-02', detail: 'อัลบั้ม: ผศ.ดร.นัสทยา ชุ่มบุญชู', status: 'รับเรื่องแล้ว', auto: true },
         { code: 'REQ-261230-ZZ9Q1', sent: '2026-12-30 14:20', type: 'ถ่ายภาพกิจกรรม', name: 'งานกิจการนักศึกษา', unit: 'คณะวิทยาการจัดการ', hasEmail: true, need: '2027-01-10', detail: 'ถ่ายภาพงานไหว้ครู', status: 'รับเรื่องแล้ว', auto: false }] },
       pkglink: { ok: true, url: 'https://drive.google.com/drive/folders/demo' },
-      send: { ok: true, url: SITE + '#/album/a1?k=demo', sent: true }
+      send: { ok: true, url: SITE + '#/album/a1?k=demo', sent: true },
+      photos: { ok: true, data: { title: 'ตัวอย่าง', photos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return { id: 'f' + n, name: n + '.jpg' }; }) } },
+      mkshare: { ok: true, code: 'AB7K2Q9X', url: SITE + '#/s/AB7K2Q9X', expires: '2027-01-02 15:30', title: 'ผศ.ดร.นัสทยา ชุ่มบุญชู', count: (x && x.ids || []).length },
+      shares: { ok: true, data: [{ code: 'AB7K2Q9X', title: 'ผศ.ดร.นัสทยา ชุ่มบุญชู', count: 5, expires: '2027-01-02 15:30', url: SITE + '#/s/AB7K2Q9X' }] },
+      unshare: { ok: true }
     };
     return new Promise(function (res) { setTimeout(function () { res(d[op]); }, 250); });
   }
