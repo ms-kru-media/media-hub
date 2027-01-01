@@ -3,7 +3,7 @@
   'use strict';
   var C = window.APP_CONFIG || {};
   var DEMO = !C.API_URL || C.API_URL === 'demo';
-  C.VERSION = '0.8'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
+  C.VERSION = '0.8.1'; // เวอร์ชันมากับไฟล์นี้ ไม่ต้องแก้ใน config.js
   // แบรนด์ (ตั้งในไฟล์นี้ ไม่ต้องแก้ config.js)
   var DEFAULT_LINKS = [{ title: 'จองห้องประชุม MSKRU Meeting Room', sub: 'เลือกห้องที่เหมาะกับงาน ตรวจสอบตาราง และส่งคำขอออนไลน์', url: 'https://script.google.com/macros/s/AKfycbz5PArF1o8uDCakgmSWFdq8f-vnGw9oOmlRZ4MXeHXV9hUybBjExxCTPzd-5wpexHp6NA/exec' }];
   var BRAND = {
@@ -460,7 +460,7 @@
   // ---------- ลิงก์เลือกรูป #/s/รหัส (ผู้ดูแลส่งเฉพาะบางรูป มีวันหมดอายุ) ----------
   function viewShare(code) {
     loading();
-    api('share', { c: code }).then(function (sh) {
+    api('share', { code: code }).then(function (sh) {
       var list = sh.photos || [];
       var exp = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(sh.expires || '');
       var expTxt = exp ? thaiDate((+exp[1] < 2400 ? +exp[1] + 543 : +exp[1]) + '-' + exp[2] + '-' + exp[3]) + ' เวลา ' + exp[4] + ' น.' : '';
@@ -478,8 +478,9 @@
       });
       document.getElementById('sh-all').addEventListener('click', function () { downloadMany(list.map(function (p) { return p.id; })); });
     }).catch(function (err) {
-      app.innerHTML = '<div class="wrap state">' + I.lock + '<h2>' + esc(err.message || 'เปิดลิงก์ไม่ได้') + '</h2>' +
-        '<p>ลิงก์เลือกรูปมีอายุจำกัด ถ้ายังต้องการภาพ ติดต่อผู้ส่งเพื่อขอลิงก์ใหม่<br>หรือกด "ขอรับไฟล์ภาพ" ในหน้าเว็บ</p>' +
+      var gone = /หมดอายุ|ยกเลิก|ไม่พบ|ไม่ถูกต้อง/.test(err.message || '');
+      app.innerHTML = '<div class="wrap state">' + I.lock + '<h2>' + esc(gone ? err.message : 'เชื่อมต่อไม่สำเร็จ') + '</h2>' +
+        (gone ? '<p>ลิงก์เลือกรูปมีอายุจำกัด ถ้ายังต้องการภาพ ติดต่อผู้ส่งเพื่อขอลิงก์ใหม่<br>หรือกด "ขอรับไฟล์ภาพ" ในหน้าเว็บ</p>' : '<p>ลองรีเฟรชหน้าอีกครั้ง หรือเปิดลิงก์ใน Safari / Chrome</p><p><button type="button" class="btn outline" onclick="location.reload()">ลองอีกครั้ง</button></p>') + +
         '<p><a class="btn primary" href="#/">ไปหน้าแรก Media Hub</a></p></div>' + footer(true);
     });
   }
@@ -1134,7 +1135,7 @@
   }
   function demoApi(action, params) {
     if (action === 'share') {
-      if (params.c === 'EXPIRED1') return { ok: false, error: 'ลิงก์นี้หมดอายุแล้ว' };
+      if (params.code === 'EXPIRED1') return { ok: false, error: 'ลิงก์นี้หมดอายุแล้ว' };
       return { ok: true, data: { title: 'ผศ.ดร.นัสทยา ชุ่มบุญชู', count: 3, expires: '2027-01-02 15:30', photos: [{ id: 'p1', name: 'a.jpg' }, { id: 'p2', name: 'b.jpg' }, { id: 'p3', name: 'c.jpg' }] } };
     }
     var events = [
